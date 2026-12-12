@@ -13,6 +13,7 @@ from typing import Literal
 from qdrant_client import models
 
 from . import config, embeddings, transcripts
+from .glossary import fix_terms
 from .store import DENSE, SPARSE, client
 
 Mode = Literal["hybrid", "dense", "sparse"]
@@ -114,7 +115,7 @@ def snippet(video_id: str, start: float, end: float, query: str, seconds: float 
     return {
         "start": first["start"],
         "text_roman": _clip(" ".join(x.get("roman", "") for x in win)),
-        "text_en": _clip(" ".join(ens)) if ens else None,
+        "text_en": _clip(fix_terms(" ".join(ens))) if ens else None,  # fixes terms split across lines
     }
 
 

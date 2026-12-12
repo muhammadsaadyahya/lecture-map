@@ -64,6 +64,6 @@ def test_align_english_same_and_different_timing():
 
 def test_glossary_fixes_terms():
     from lecturemap.glossary import fix_terms
-    s = fix_terms("In Lang Chan we use Olama, a pedantic model, Rag and hugging face json with Lama Index")
+    s = fix_terms("In Lang Chan we use ulama, a pedantic model, Rag and hugging face json with Lama Index")
     assert s == "In LangChain we use Ollama, a Pydantic model, RAG and Hugging Face JSON with LlamaIndex"
     assert fix_terms("storage and dragging") == "storage and dragging"

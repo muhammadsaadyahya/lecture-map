@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from . import config
+from .glossary import fix_terms
 
 
 def short_title(title: str) -> str:
@@ -48,7 +49,7 @@ def chunk_video(video: dict, transcript: dict) -> list[dict]:
             en_parts = [l["en"] for l in win if l.get("en")]
             # YouTube's English lines can span two original lines (e.g. video 6), so a chunk
             # counts as translated once 40% of its lines carry English.
-            en = " ".join(en_parts) if len(en_parts) >= 0.4 * len(win) else None
+            en = fix_terms(" ".join(en_parts)) if len(en_parts) >= 0.4 * len(win) else None
             short = short_title(video["title"])
             prefix = f"{short} › {ch['title']}" if ch["title"] else short
             chunks.append({

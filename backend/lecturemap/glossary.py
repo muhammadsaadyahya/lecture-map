@@ -13,7 +13,7 @@ FIXES: list[tuple[str, str, int]] = [
     (r"\blanguage chain\b", "LangChain", re.I),
     (r"\bLang\s*graph\b", "LangGraph", re.I),
     (r"\bLama\s+Index\b", "LlamaIndex", re.I),
-    (r"\bO+l+ama\b", "Ollama", re.I),
+    (r"\b(?:O+l+|U)lama\b", "Ollama", re.I),
     (r"\bLama\b", "Llama", 0),
     (r"\bR[Aa]gg?\b|\bragg?\b", "RAG", 0),
     (r"\bp[ey]dantic\b", "Pydantic", re.I),
