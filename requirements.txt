@@ -1,0 +1,11 @@
+# Backend (no PyTorch: fastembed runs ONNX models on CPU)
+fastapi
+uvicorn[standard]
+qdrant-client
+fastembed
+requests
+python-dotenv
+# Ingestion only: metadata + caption files, never video/audio
+yt-dlp
+youtube-transcript-api
+pytest

@@ -1,0 +1,57 @@
+"""FastAPI app. Read-only: ingestion is a local CLI command, never an endpoint."""
+from __future__ import annotations
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from . import config, search as search_mod, youtube
+from .store import client
+
+app = FastAPI(title="LectureMap")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+                   allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+class SearchIn(BaseModel):
+    query: str = Field(min_length=2, max_length=300)
+    video_id: str | None = None
+    top: int = Field(3, ge=1, le=10)
+
+
+def _indexed_ids() -> set[str]:
+    return {f.stem for f in config.TRANSCRIPTS.glob("*.json")}
+
+
+@app.get("/health")
+def health():
+    try:
+        n = client().count(config.COLLECTION).count
+    except Exception as e:  # collection missing etc.
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "chunks": n, "dense_model": config.DENSE_MODEL,
+            "groq": bool(config.GROQ_API_KEY)}
+
+
+@app.get("/videos")
+def videos():
+    ids = _indexed_ids()
+    return {
+        "channel": {"name": config.CHANNEL_NAME, "url": config.CHANNEL_URL},
+        "playlist_url": config.PLAYLIST_URL,
+        "videos": [{k: v[k] for k in ("video_id", "video_no", "title", "duration", "embeddable", "chapters")}
+                   | {"indexed": v["video_id"] in ids}
+                   for v in youtube.playlist_meta()],
+    }
+
+
+@app.post("/search")
+def search(body: SearchIn):
+    if body.video_id and body.video_id not in _indexed_ids():
+        raise HTTPException(404, "That video is not indexed yet.")
+    meta = {v["video_id"]: v for v in youtube.playlist_meta()}
+    moments = search_mod.search(body.query, top=body.top, video_id=body.video_id)
+    for m in moments:
+        m["embeddable"] = meta[m["video_id"]]["embeddable"]
+        m["youtube_url"] = f"https://www.youtube.com/watch?v={m['video_id']}&t={int(m['start'])}s"
+    return {"query": body.query, "moments": moments}

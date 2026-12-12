@@ -1,0 +1,275 @@
+/* LectureMap: a ruled study notebook with a highlighter.
+   Paper, ink, pencil, rules; highlighter marks where a topic is taught; margin red is
+   reserved for the notebook margin and errors. */
+:root {
+  --paper: #f1f4f0;
+  --paper-deep: #e6ebe6;
+  --ink: #1f2f46;
+  --pencil: #6e7887;
+  --rule: #cfd8dd;
+  --hl: #e9dc3b;
+  --hl-soft: #f5ee9e;
+  --margin: #c8553d;
+
+  --serif: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif;
+  --sans: 'Mukta', 'Noto Sans Devanagari', system-ui, sans-serif;
+
+  /* type scale, ratio 1.25 from 17px */
+  --s-1: 0.85rem;
+  --s0: 1.0625rem;
+  --s1: 1.33rem;
+  --s2: 1.66rem;
+  --s3: 2.6rem;
+
+  --line: 2rem; /* notebook rule spacing */
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--s0);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration-color: var(--pencil); text-underline-offset: 0.18em; }
+a:hover { text-decoration-color: var(--ink); }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+
+.page {
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+
+/* ---------- masthead ---------- */
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.wordmark {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: var(--s2);
+  letter-spacing: -0.01em;
+}
+.credit { margin: 0; color: var(--pencil); font-size: var(--s-1); max-width: 60ch; }
+
+/* ---------- layout ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+  margin-top: 2rem;
+}
+
+/* The notebook: ruled lines and a red margin rule on the left. */
+.notebook {
+  position: relative;
+  padding-left: clamp(1.25rem, 3vw, 2.5rem);
+  min-height: 60vh;
+}
+.notebook::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--margin);
+  opacity: 0.55;
+}
+
+/* ---------- the question line ---------- */
+.ask { display: grid; gap: 0.75rem; }
+.ask-label { font-size: var(--s-1); color: var(--pencil); }
+.ask-line {
+  width: 100%;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  background: transparent;
+  padding: 0.15rem 0 0.35rem;
+  font-family: var(--serif);
+  font-size: var(--s3);
+  line-height: 1.25;
+  color: var(--ink);
+}
+.ask-line::placeholder { color: var(--pencil); opacity: 0.6; }
+.ask-line:focus-visible { outline: none; border-bottom-color: var(--margin); }
+
+.ask-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.scope {
+  flex: 1 1 14rem;
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+  font: inherit;
+  font-size: var(--s-1);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.45rem 0.6rem;
+}
+.find {
+  border: 0;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.5rem 1.1rem;
+  font-weight: 500;
+}
+.find:disabled { opacity: 0.45; }
+
+.examples { margin: 0.25rem 0 0; color: var(--pencil); font-size: var(--s-1); }
+.example {
+  border: 0;
+  background: linear-gradient(transparent 55%, var(--hl-soft) 55%);
+  padding: 0 0.1rem;
+  color: var(--ink);
+}
+.example:hover { background: linear-gradient(transparent 30%, var(--hl) 30%); }
+
+.error { color: var(--margin); margin-top: 1.5rem; }
+
+/* ---------- results ---------- */
+.results { margin-top: 2.5rem; }
+.results-head {
+  margin: 0 0 0.5rem;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: var(--s1);
+  line-height: 1.3;
+}
+.results-head q { font-style: italic; }
+
+.moments { list-style: none; margin: 0; padding: 0; }
+.moment {
+  padding: 1.5rem 0 1.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+.moment-title { display: flex; flex-wrap: wrap; gap: 0 0.6rem; align-items: baseline; }
+.vno { color: var(--pencil); font-size: var(--s-1); }
+.vtitle { font-weight: 600; font-size: var(--s0); }
+
+/* The video as a ruled line, with the moment highlighted where it sits. */
+.rail {
+  position: relative;
+  height: 0.9rem;
+  margin: 0.5rem 0 0.35rem;
+  background: linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 1.5px no-repeat;
+}
+.tick {
+  position: absolute;
+  top: 0.2rem;
+  width: 1px;
+  height: 0.5rem;
+  background: var(--pencil);
+  opacity: 0.6;
+}
+.stroke {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 3px 2px 4px 2px;
+  background: var(--hl);
+  mix-blend-mode: multiply;
+}
+
+.where { margin: 0; font-size: var(--s-1); color: var(--pencil); display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
+.range { color: var(--ink); font-weight: 600; }
+
+.snip { margin: 0.6rem 0 0.9rem; padding: 0; max-width: 62ch; }
+.snip p { margin: 0; }
+/* the lecturer's words, written on the notebook's ruled lines */
+.snip [lang='hi'] {
+  font-family: var(--serif);
+  line-height: var(--line);
+  background-image: linear-gradient(transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px));
+  background-size: 100% var(--line);
+}
+.snip-en { color: var(--pencil); margin-top: 0.25rem !important; }
+.results-note { margin: 0 0 0.5rem; color: var(--pencil); font-size: var(--s-1); }
+
+.play {
+  display: inline-block;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+  padding: 0.35rem 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.play:hover { background: var(--hl-soft); }
+.moment.is-playing .play { background: var(--hl); border-color: var(--hl); }
+
+/* ---------- the stage (player) ---------- */
+.stage { position: sticky; top: 1.25rem; }
+.player-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--paper-deep);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.player-frame > div, .player-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+.player-frame.is-idle iframe { visibility: hidden; }
+.player-idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--pencil);
+  /* an empty ruled page waiting for a moment */
+  background:
+    linear-gradient(var(--margin), var(--margin)) 2.5rem 0 / 1.5px 100% no-repeat,
+    repeating-linear-gradient(var(--paper-deep) 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line));
+}
+.player-idle p { margin: 0; max-width: 26ch; background: var(--paper-deep); padding: 0 0.4rem; }
+.stage-caption { margin: 0.75rem 0 0; }
+.stage-caption p { margin: 0; }
+.stage-title { font-weight: 600; }
+.stage-meta, .stage-empty { color: var(--pencil); font-size: var(--s-1); }
+
+.foot {
+  margin-top: 4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--pencil);
+  font-size: var(--s-1);
+  max-width: 70ch;
+}
+
+/* ---------- mobile: player first and sticky, notebook below ---------- */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); margin-top: 1rem; }
+  .stage { order: -1; top: 0; z-index: 2; background: var(--paper); padding: 0.5rem 0; }
+  .stage-empty { display: none; }
+  .ask-line { font-size: var(--s2); }
+  .notebook { padding-left: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
