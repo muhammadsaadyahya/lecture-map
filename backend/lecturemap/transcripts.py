@@ -59,13 +59,32 @@ def build(video: dict, try_youtube_en: bool = True) -> dict:
 
 
 def _align_english(lines: list[dict], en_lines: list[dict]) -> None:
-    """YouTube's translated track reuses the original timing; match by start time."""
+    """Give each original line the English captions that start inside its time slot
+    [line.start, next_line.start). Works whether YouTube kept the original timing or not."""
     j = 0
-    for l in lines:
-        while j + 1 < len(en_lines) and abs(en_lines[j + 1]["start"] - l["start"]) <= abs(en_lines[j]["start"] - l["start"]):
+    for k, l in enumerate(lines):
+        slot_end = lines[k + 1]["start"] if k + 1 < len(lines) else float("inf")
+        while j < len(en_lines) and en_lines[j]["start"] < l["start"] - 0.5:
             j += 1
-        if en_lines and abs(en_lines[j]["start"] - l["start"]) < 1.0:
-            l["en"] = en_lines[j]["text"]
+        parts = []
+        while j < len(en_lines) and en_lines[j]["start"] < slot_end - 0.5:
+            parts.append(en_lines[j]["text"])
+            j += 1
+        l["en"] = re.sub(r"\s+", " ", " ".join(parts)).strip() or l.get("en")
+
+
+def attach_saved_english(video_id: str) -> int:
+    """Use an English caption file saved by hand at data/captions_raw/<id>.en.json3
+    (YouTube's auto-translate, downloaded from a browser). Returns lines with English."""
+    p = config.CAPTIONS_RAW / f"{video_id}.en.json3"
+    if not p.exists() or p.stat().st_size == 0:
+        return 0
+    t = load(video_id)
+    if t.get("en_source") != "youtube-auto-translate":
+        _align_english(t["lines"], youtube.parse_json3(p))
+        t["en_source"] = "youtube-auto-translate"
+        save(t)
+    return sum(1 for l in t["lines"] if l.get("en"))
 
 
 SYSTEM = (

@@ -32,7 +32,9 @@ def cmd_meta(_):
 
 def index_video(v: dict, recreate: bool = False) -> int:
     from . import store
-    t = transcripts.build(v, try_youtube_en=False)
+    transcripts.build(v, try_youtube_en=False)
+    transcripts.attach_saved_english(v["video_id"])  # hand-saved YouTube English, if present
+    t = transcripts.load(v["video_id"])
     chunks = chunking.chunk_video(v, t)
     (config.CHUNKS / f"{v['video_id']}.json").write_text(
         json.dumps(chunks, ensure_ascii=False, indent=0), encoding="utf-8")

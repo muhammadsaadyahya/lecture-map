@@ -50,3 +50,13 @@ def test_merge_neighbours_same_video():
 def test_merge_keeps_best_rank():
     ms = merge_hits([_hit("a", 100, 160, 5), _hit("a", 165, 220, 2)])
     assert len(ms) == 1 and ms[0]["rank"] == 2
+
+
+def test_align_english_same_and_different_timing():
+    from lecturemap.transcripts import _align_english
+    lines = [{"start": 0.0, "text": "a"}, {"start": 3.0, "text": "b"}, {"start": 6.0, "text": "c"}]
+    _align_english(lines, [{"start": 0.0, "text": "A"}, {"start": 3.0, "text": "B"}, {"start": 6.0, "text": "C"}])
+    assert [l["en"] for l in lines] == ["A", "B", "C"]
+    lines = [{"start": 0.0, "text": "a"}, {"start": 3.0, "text": "b"}, {"start": 6.0, "text": "c"}]
+    _align_english(lines, [{"start": 0.1, "text": "A1"}, {"start": 1.5, "text": "A2"}, {"start": 6.2, "text": "C"}])
+    assert [l["en"] for l in lines] == ["A1 A2", None, "C"]
