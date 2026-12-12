@@ -77,7 +77,7 @@ def fetch_captions(video_id: str, lang: str) -> Path | None:
 
 def parse_json3(path: Path) -> list[dict]:
     """json3 events -> [{start, duration, text}] with empty/newline-only events dropped."""
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     lines = []
     for ev in data.get("events", []):
         segs = ev.get("segs")
