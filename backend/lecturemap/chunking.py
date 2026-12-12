@@ -46,7 +46,9 @@ def chunk_video(video: dict, transcript: dict) -> list[dict]:
             hi = " ".join(l["text"] for l in win)
             roman = " ".join(l.get("roman", "") for l in win)
             en_parts = [l["en"] for l in win if l.get("en")]
-            en = " ".join(en_parts) if len(en_parts) >= 0.8 * len(win) else None
+            # YouTube's English lines can span two original lines (e.g. video 6), so a chunk
+            # counts as translated once 40% of its lines carry English.
+            en = " ".join(en_parts) if len(en_parts) >= 0.4 * len(win) else None
             short = short_title(video["title"])
             prefix = f"{short} › {ch['title']}" if ch["title"] else short
             chunks.append({

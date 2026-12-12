@@ -60,3 +60,10 @@ def test_align_english_same_and_different_timing():
     lines = [{"start": 0.0, "text": "a"}, {"start": 3.0, "text": "b"}, {"start": 6.0, "text": "c"}]
     _align_english(lines, [{"start": 0.1, "text": "A1"}, {"start": 1.5, "text": "A2"}, {"start": 6.2, "text": "C"}])
     assert [l["en"] for l in lines] == ["A1 A2", None, "C"]
+
+
+def test_glossary_fixes_terms():
+    from lecturemap.glossary import fix_terms
+    s = fix_terms("In Lang Chan we use Olama, a pedantic model, Rag and hugging face json with Lama Index")
+    assert s == "In LangChain we use Ollama, a Pydantic model, RAG and Hugging Face JSON with LlamaIndex"
+    assert fix_terms("storage and dragging") == "storage and dragging"

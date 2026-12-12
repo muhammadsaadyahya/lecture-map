@@ -12,6 +12,7 @@ import re
 
 from . import config, youtube
 from .romanize import romanize
+from .glossary import fix_terms
 from .groq_client import GroqUnavailable, chat
 
 TRANSLATE_MODEL = os.getenv("TRANSLATE_MODEL", "llama-3.1-8b-instant")
@@ -70,7 +71,8 @@ def _align_english(lines: list[dict], en_lines: list[dict]) -> None:
         while j < len(en_lines) and en_lines[j]["start"] < slot_end - 0.5:
             parts.append(en_lines[j]["text"])
             j += 1
-        l["en"] = re.sub(r"\s+", " ", " ".join(parts)).strip() or l.get("en")
+        en = fix_terms(re.sub(r"\s+", " ", " ".join(parts)).strip())
+        l["en"] = en or None
 
 
 def attach_saved_english(video_id: str) -> int:
@@ -80,10 +82,9 @@ def attach_saved_english(video_id: str) -> int:
     if not p.exists() or p.stat().st_size == 0:
         return 0
     t = load(video_id)
-    if t.get("en_source") != "youtube-auto-translate":
-        _align_english(t["lines"], youtube.parse_json3(p))
-        t["en_source"] = "youtube-auto-translate"
-        save(t)
+    _align_english(t["lines"], youtube.parse_json3(p))  # cheap; re-run so glossary changes apply
+    t["en_source"] = "youtube-auto-translate"
+    save(t)
     return sum(1 for l in t["lines"] if l.get("en"))
 
 
