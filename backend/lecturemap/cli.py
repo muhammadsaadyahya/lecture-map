@@ -49,7 +49,14 @@ def cmd_ingest(a):
     store.ensure_collection(recreate=a.recreate)
     for v in vids:
         t0 = time.time()
-        n = index_video(v)
+        fresh = not (config.CAPTIONS_RAW / f"{v['video_id']}.hi.json3").exists()
+        try:
+            n = index_video(v)
+        except Exception as e:  # one bad video must not stop the rest
+            print(f"#{v['video_no']:>2} {v['video_id']} FAILED: {e}")
+            continue
+        if fresh:
+            time.sleep(8)  # be gentle with YouTube: one caption request every few seconds
         en = sum(1 for l in transcripts.load(v["video_id"])["lines"] if l.get("en"))
         print(f"#{v['video_no']:>2} {v['video_id']} {n:>3} chunks, english lines: {en}  ({time.time()-t0:.0f}s)  {v['title'][:60]}")
 
