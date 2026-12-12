@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { clock, getCatalog, searchMoments, shortTitle, type Catalog, type Moment } from './api'
+import { clock, getCatalog, searchMoments, shortTitle, videoLabel, type Catalog, type Moment } from './api'
 import { Player, type PlayerHandle } from './Player'
 
 const EXAMPLES = ['What does a retriever do?', 'vector store aur vector database mein farq', 'How does RAG work?']
@@ -84,7 +84,7 @@ export default function App() {
               <select className="scope" value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Search in">
                 <option value="">All searchable videos</option>
                 {indexed.map((v) => (
-                  <option key={v.video_id} value={v.video_id}>Video {v.video_no}: {shortTitle(v.title)}</option>
+                  <option key={v.video_id} value={v.video_id}>{videoLabel(v)}: {shortTitle(v.title)}</option>
                 ))}
               </select>
               <button className="find" type="submit" disabled={busy || query.trim().length < 2}>
@@ -124,7 +124,7 @@ export default function App() {
                   return (
                     <li key={`${m.video_id}-${m.start}`} className={`moment${active ? ' is-playing' : ''}`}>
                       <div className="moment-title">
-                        <span className="vno">Video {m.video_no}</span>
+                        <span className="vno">{videoLabel(m)}</span>
                         <span className="vtitle">{shortTitle(m.title)}</span>
                       </div>
                       <div className="rail" title={`Where this sits in the ${clock(dur)} video`}>
@@ -167,7 +167,7 @@ export default function App() {
           <Player ref={player} idle={!now} />
           {now ? (
             <div className="stage-caption">
-              <p className="stage-title">Video {now.video_no}: {shortTitle(now.title)}</p>
+              <p className="stage-title">{videoLabel(now)}: {shortTitle(now.title)}</p>
               <p className="stage-meta">
                 From {clock(now.start)}. <a href={now.youtube_url} target="_blank" rel="noreferrer">Watch on YouTube</a>
               </p>

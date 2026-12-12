@@ -40,6 +40,7 @@ def videos():
         "channel": {"name": config.CHANNEL_NAME, "url": config.CHANNEL_URL},
         "playlist_url": config.PLAYLIST_URL,
         "videos": [{k: v[k] for k in ("video_id", "video_no", "title", "duration", "embeddable", "chapters")}
+                   | {"series_no": youtube.series_no(v["video_no"])}
                    | {"indexed": v["video_id"] in ids}
                    for v in youtube.playlist_meta()],
     }
@@ -53,5 +54,6 @@ def search(body: SearchIn):
     moments = search_mod.search(body.query, top=body.top, video_id=body.video_id)
     for m in moments:
         m["embeddable"] = meta[m["video_id"]]["embeddable"]
+        m["series_no"] = youtube.series_no(m["video_no"])
         m["youtube_url"] = f"https://www.youtube.com/watch?v={m['video_id']}&t={int(m['start'])}s"
     return {"query": body.query, "moments": moments}

@@ -3,6 +3,7 @@ export type Chapter = { title: string; start: number; end: number }
 export type Video = {
   video_id: string
   video_no: number
+  series_no: number | null
   title: string
   duration: number
   embeddable: boolean
@@ -19,6 +20,7 @@ export type Catalog = {
 export type Moment = {
   video_id: string
   video_no: number
+  series_no: number | null
   title: string
   chapter: string
   start: number
@@ -61,4 +63,10 @@ export function clock(s: number): string {
 /** Short display title: "Vector Stores in LangChain" from the full YouTube title. */
 export function shortTitle(title: string): string {
   return title.split('|')[0].trim()
+}
+
+/** CampusX's own label: "Video 12", or "Intro" / "Bonus" for the unnumbered ones. */
+export function videoLabel(v: { series_no: number | null; video_no: number }): string {
+  if (v.series_no) return `Video ${v.series_no}`
+  return v.video_no <= 2 ? 'Intro' : 'Bonus'
 }

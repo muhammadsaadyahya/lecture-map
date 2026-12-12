@@ -35,7 +35,8 @@ def playlist_meta(refresh: bool = False) -> list[dict]:
     for no, e in enumerate((e for e in data["entries"] if e), start=1):
         videos.append({
             "video_id": e["id"],
-            "video_no": no,
+            "video_no": no,  # position in the playlist (stable id for evals)
+            "series_no": series_no(no),
             "title": e["title"],
             "duration": e.get("duration") or 0,
             "upload_date": e.get("upload_date"),
@@ -49,6 +50,12 @@ def playlist_meta(refresh: bool = False) -> list[dict]:
         })
     slim.write_text(json.dumps(videos, ensure_ascii=False, indent=1), encoding="utf-8")
     return videos
+
+
+def series_no(playlist_no: int) -> int | None:
+    """CampusX's own numbering ("Video 1".."Video 18"): the playlist opens with two
+    unnumbered intro videos and ends with an unnumbered bonus (Ollama)."""
+    return playlist_no - 2 if 3 <= playlist_no <= 20 else None
 
 
 def fetch_captions(video_id: str, lang: str) -> Path | None:
