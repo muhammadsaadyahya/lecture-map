@@ -26,7 +26,7 @@ export type Moment = {
   score: number
   embeddable: boolean
   youtube_url: string
-  snippet: { start: number; text: string; text_en: string | null }
+  snippet: { start: number; text_roman: string; text_en: string | null }
 }
 
 async function call<T>(path: string, body?: unknown): Promise<T> {

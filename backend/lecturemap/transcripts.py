@@ -11,6 +11,7 @@ import os
 import re
 
 from . import config, youtube
+from .romanize import romanize
 from .groq_client import GroqUnavailable, chat
 
 TRANSLATE_MODEL = os.getenv("TRANSLATE_MODEL", "llama-3.1-8b-instant")
@@ -22,7 +23,12 @@ def path_for(video_id: str):
 
 
 def load(video_id: str) -> dict:
-    return json.loads(path_for(video_id).read_text(encoding="utf-8"))
+    t = json.loads(path_for(video_id).read_text(encoding="utf-8"))
+    if t["lines"] and "roman" not in t["lines"][0]:  # backfill older cache files
+        for l in t["lines"]:
+            l["roman"] = romanize(l["text"])
+        save(t)
+    return t
 
 
 def save(t: dict) -> None:
@@ -38,6 +44,7 @@ def build(video: dict, try_youtube_en: bool = True) -> dict:
         raise RuntimeError(f"{vid}: no Hindi captions (Whisper fallback needed)")
     lines = youtube.parse_json3(src)
     for l in lines:
+        l["roman"] = romanize(l["text"])
         l["en"] = None
     en_source = None
     if try_youtube_en:

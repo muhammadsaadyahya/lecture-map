@@ -28,7 +28,7 @@ cd frontend && npm install && npm run dev                    # http://localhost:
 
 ## How it works (so far)
 
-- **Captions:** YouTube's Hindi auto-captions (Devanagari), fetched once with yt-dlp (captions only, never video).
+- **Captions:** YouTube's Hindi auto-captions (Devanagari), fetched once with yt-dlp (captions only, never video). The audience reads English and Urdu, so the app never shows Devanagari: each line is romanized to Roman Urdu (rule-based, `romanize.py`) and translated to English.
   YouTube's English auto-translation is rate-limited (HTTP 429), so English lines come from Groq in cached batches (`cli translate`).
 - **Chunks:** about 60 s windows with 10 s overlap that never cross a YouTube chapter. Each chunk is prefixed with "video title › chapter".
 - **Index:** Qdrant (local on-disk mode) with one collection holding two named vectors: dense `intfloat/multilingual-e5-small` (fastembed, ONNX, no PyTorch) and sparse BM25 (`Qdrant/bm25`).

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { clock, getCatalog, searchMoments, shortTitle, type Catalog, type Moment } from './api'
 import { Player, type PlayerHandle } from './Player'
 
-const EXAMPLES = ['What does a retriever do?', 'vector store और vector database में फर्क', 'How does RAG work?']
+const EXAMPLES = ['What does a retriever do?', 'vector store aur vector database mein farq', 'How does RAG work?']
 
 export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null)
@@ -77,7 +77,7 @@ export default function App() {
               className="ask-line"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ask in English or Hindi"
+              placeholder="Ask in English or Roman Urdu"
               autoComplete="off"
             />
             <div className="ask-row">
@@ -114,7 +114,7 @@ export default function App() {
                   : <>Nothing in the indexed videos matches <q>{asked}</q>. Try other words, or search all videos.</>}
               </h2>
               {moments.some((m) => !m.snippet.text_en) && moments.length > 0 && (
-                <p className="results-note">Excerpts are in the original Hindi. English lines appear here once the translation step has run.</p>
+                <p className="results-note">Excerpts are what the teacher says, in Roman Urdu. English translations appear here once the translation step has run.</p>
               )}
               <ol className="moments">
                 {moments.map((m) => {
@@ -141,8 +141,10 @@ export default function App() {
                         {m.chapter && <span className="chapter">in “{m.chapter}”</span>}
                       </p>
                       <blockquote className="snip">
-                        <p lang="hi">{m.snippet.text}</p>
-                        {m.snippet.text_en && <p lang="en" className="snip-en">{m.snippet.text_en}</p>}
+                        {m.snippet.text_en && <p lang="en" className="snip-main">{m.snippet.text_en}</p>}
+                        <p lang="ur-Latn" className={m.snippet.text_en ? 'snip-said' : 'snip-main'}>
+                          {m.snippet.text_en ? <>As said: </> : null}“{m.snippet.text_roman}”
+                        </p>
                       </blockquote>
                       {m.embeddable ? (
                         <button className="play" onClick={() => play(m)}>

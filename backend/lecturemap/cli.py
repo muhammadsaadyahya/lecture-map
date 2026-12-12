@@ -67,7 +67,7 @@ def cmd_search(a):
     for m in search(a.query, top=a.top, mode=a.mode):
         mm, ss = divmod(int(m["start"]), 60)
         print(f"[{m['score']:.3f}] #{m['video_no']} {mm}:{ss:02d}-{int(m['end'])//60}:{int(m['end'])%60:02d}  {m['chapter']}")
-        print("   ", m["snippet"]["text"][:160])
+        print("   ", m["snippet"]["text_roman"][:160])
         if m["snippet"]["text_en"]:
             print("   ", m["snippet"]["text_en"][:160])
 

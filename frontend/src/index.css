@@ -200,13 +200,14 @@ button:disabled { cursor: default; }
 .snip { margin: 0.6rem 0 0.9rem; padding: 0; max-width: 62ch; }
 .snip p { margin: 0; }
 /* the lecturer's words, written on the notebook's ruled lines */
-.snip [lang='hi'] {
+.snip-main {
   font-family: var(--serif);
+  font-size: 1.12rem;
   line-height: var(--line);
   background-image: linear-gradient(transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px));
   background-size: 100% var(--line);
 }
-.snip-en { color: var(--pencil); margin-top: 0.25rem !important; }
+.snip-said { color: var(--pencil); font-size: var(--s-1); margin-top: 0.4rem !important; }
 .results-note { margin: 0 0 0.5rem; color: var(--pencil); font-size: var(--s-1); }
 
 .play {
@@ -250,7 +251,7 @@ button:disabled { cursor: default; }
 .stage-caption { margin: 0.75rem 0 0; }
 .stage-caption p { margin: 0; }
 .stage-title { font-weight: 600; }
-.stage-meta, .stage-empty { color: var(--pencil); font-size: var(--s-1); }
+.stage-meta { color: var(--pencil); font-size: var(--s-1); }
 
 .foot {
   margin-top: 4rem;
@@ -265,7 +266,6 @@ button:disabled { cursor: default; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); margin-top: 1rem; }
   .stage { order: -1; top: 0; z-index: 2; background: var(--paper); padding: 0.5rem 0; }
-  .stage-empty { display: none; }
   .ask-line { font-size: var(--s2); }
   .notebook { padding-left: 1rem; }
 }

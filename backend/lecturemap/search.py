@@ -98,22 +98,22 @@ def snippet(video_id: str, start: float, end: float, query: str, seconds: float 
     """Pick the ~14 s stretch inside [start, end] that best matches the query terms."""
     lines = [l for l in _lines(video_id) if start <= l["start"] < end]
     if not lines:
-        return {"start": start, "text": "", "text_en": None}
+        return {"start": start, "text_roman": "", "text_en": None}
     q = _tokens(query)
     best_i, best_score = 0, -1
     for i, l in enumerate(lines):
         win = [x for x in lines[i:] if x["start"] < l["start"] + seconds]
-        words = _tokens(" ".join(x["text"] + " " + (x.get("en") or "") for x in win))
+        words = _tokens(" ".join(x["text"] + " " + x.get("roman", "") + " " + (x.get("en") or "") for x in win))
         score = len(q & words)
         if score > best_score:
             best_i, best_score = i, score
     first = lines[best_i]
     win = [x for x in lines[best_i:] if x["start"] < first["start"] + seconds]
-    hi = " ".join(x["text"] for x in win)
     ens = [x["en"] for x in win if x.get("en")]
+    # Devanagari is never sent to the client: the audience reads English / Roman Urdu.
     return {
         "start": first["start"],
-        "text": _clip(hi),
+        "text_roman": _clip(" ".join(x.get("roman", "") for x in win)),
         "text_en": _clip(" ".join(ens)) if ens else None,
     }
 

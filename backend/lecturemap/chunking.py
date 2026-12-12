@@ -44,6 +44,7 @@ def chunk_video(video: dict, transcript: dict) -> list[dict]:
             start = win[0]["start"]
             end = min(we, ch["end"], win[-1]["start"] + max(win[-1]["duration"], 1.0))
             hi = " ".join(l["text"] for l in win)
+            roman = " ".join(l.get("roman", "") for l in win)
             en_parts = [l["en"] for l in win if l.get("en")]
             en = " ".join(en_parts) if len(en_parts) >= 0.8 * len(win) else None
             short = short_title(video["title"])
@@ -58,15 +59,21 @@ def chunk_video(video: dict, transcript: dict) -> list[dict]:
                 "chunk_index": len(chunks),
                 "prefix": prefix,
                 "text_hi": hi,
+                "text_roman": roman,
                 "text_en": en,
             })
     return chunks
 
 
 def embed_text(c: dict) -> str:
-    """What the vector models see: prefix + English (if any) + original Hindi."""
+    """What the vector models see: prefix + English (if any) + Roman Urdu + original Hindi.
+
+    The Roman line lets Roman-Urdu/Hinglish queries ("vector store kya hai") match by keyword.
+    """
     parts = [c["prefix"]]
     if c.get("text_en"):
         parts.append(c["text_en"])
+    if c.get("text_roman"):
+        parts.append(c["text_roman"])
     parts.append(c["text_hi"])
     return "\n".join(parts)
