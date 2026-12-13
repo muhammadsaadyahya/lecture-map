@@ -26,14 +26,27 @@ cd ..
 cd frontend && npm install && npm run dev                    # http://localhost:5173
 ```
 
+## Retrieval results
+
+Measured on 24 hand-checked questions with known moments (`evals/golden.json`); a result counts if it's in the right video and overlaps the expected moment or starts within 30 s of it. Full tables: [evals/report.md](evals/report.md).
+
+| | Hit@3 | Recall@5 | Precision@5 | MRR | Multi-video Recall@5 | Multi-video MRR |
+|---|---|---|---|---|---|---|
+| Before (e5-small, hybrid) | 0.83 | 0.82 | 0.62 | 0.76 | 0.57 | 0.66 |
+| After (MiniLM, routed BM25, MMR, CamelCase) | 0.96 | 0.92 | 0.57 | 0.86 | 0.77 | 0.73 |
+
+**Held-out check.** On 6 questions written before tuning and never used to tune (5 with moments), the same setup scored hit@3 0.80, recall@5 0.70 and MRR 0.70, against 0.96 / 0.92 / 0.86 on the golden set. That gap is partial overfitting: the choices were made on a small set of 24 questions, so the golden-set numbers are optimistic. One held-out question (a CamelCase class name written in Roman Urdu) failed completely; the CamelCase fix added afterwards targets it but has not been scored on the held-out set.
+
+**Grouped retrieval lost** (best chunks per video via Qdrant's group-by): it returned only 2.7–4.4 results (about 3.3 on average) instead of 10, so recall@5 dropped to 0.68–0.77.
+
 ## How it works (so far)
 
 - **Captions:** YouTube's Hindi auto-captions (Devanagari), fetched once with yt-dlp (captions only, never video). The audience reads English and Urdu, so the app never shows Devanagari: each line is romanized to Roman Urdu (rule-based, `romanize.py`) and translated to English.
   YouTube's English auto-translation is rate-limited (HTTP 429), so English lines come from Groq in cached batches (`cli translate`).
 - **Chunks:** about 60 s windows with 10 s overlap that never cross a YouTube chapter. Each chunk is prefixed with "video title › chapter".
 - **Index:** Qdrant (local on-disk mode), one collection with three named vectors: dense `paraphrase-multilingual-MiniLM-L12-v2` (fastembed, ONNX, no PyTorch), BM25 over English + Roman Urdu + Hindi, and BM25 over English only.
-- **Search:** Qdrant Query API prefetches 30 dense and 30 BM25 candidates and fuses them with RRF. English questions use the English-only BM25; Roman Urdu questions use the mixed one. MMR (λ 0.7) then re-ranks the candidates so one video doesn't fill the list, and neighbouring hits in the same video merge into one range.
-- **Not covered:** if an English question's closest chunk has a dense cosine below 0.50, search and answers say "not covered" without calling the LLM. Roman Urdu questions skip this check (MiniLM scores them lower, so a floor would hide real answers).
+- **Search:** Qdrant Query API prefetches 30 dense and 30 BM25 candidates and fuses them with RRF. English questions use the English-only BM25; Roman Urdu questions use the mixed one. CamelCase words in a question also get their spelled-out form (`RecursiveCharacterTextSplitter` → `recursive character text splitter`), because that's how the teacher says them. MMR (λ 0.7) then re-ranks the candidates so one video doesn't fill the list, and neighbouring hits in the same video merge into one range.
+- **Weak matches:** if an English question's closest chunk has a dense cosine below 0.50, results still come back but are marked `low_confidence`, and the page says they're weak matches. Whether the playlist covers a question is decided by the answer step, which says "not covered in this playlist" when the retrieved excerpts don't answer it. Roman Urdu questions are never flagged (MiniLM scores them lower across the board).
 - **Evals:** `python evals/run_evals.py tune` compares models, chunk text, diversity strategies and the not-covered floor on `evals/golden.json`; `heldout` scores `evals/heldout.json` once with the frozen setup in `evals/final_setup.json`. Stop the API first (local Qdrant allows one process).
 - **Answers:** the top 6 chunks (English, trimmed to fit Groq's 8k tokens/minute) go to `openai/gpt-oss-120b`, which must answer only from them and cite like `[Video 12 @ 27:44]`. Code parses every citation and keeps it only if that video and time fall inside a chunk that was sent; the rest are dropped and counted. No verified citation means the answer is replaced by "not covered in this playlist". Questions in Roman Urdu get Roman Urdu answers. Every Groq call is cached and logged to `data/cache/groq_usage.jsonl`.
 - **Playback:** YouTube IFrame Player API, `loadVideoById({startSeconds})`. If a video can't be embedded, the app links to `watch?v=ID&t=Ns` instead.

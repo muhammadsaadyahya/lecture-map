@@ -78,8 +78,9 @@ def ranked(question: str, index: str, strategy: str) -> list[dict]:
     """One question -> ranked chunk list, for any index x strategy."""
     from lecturemap import search
     model, coll, _ = INDEXES[index]
-    if strategy == "final":  # exactly what the app runs: floor -> hybrid (routed BM25) -> MMR
-        return search.find(question, k=MRR_DEPTH, collection=coll, dense_model=model)
+    if strategy.startswith("final"):  # exactly what the app runs: hybrid (routed BM25) -> MMR; floor is only a flag
+        camel = strategy.split("camel-")[1] if "camel-" in strategy else "off"
+        return search.find(question, k=MRR_DEPTH, collection=coll, dense_model=model, camel=camel)[0]
     if strategy in MODES:
         return search.retrieve(question, k=MRR_DEPTH, mode=strategy, collection=coll, dense_model=model)
     if strategy.startswith("group-"):
@@ -127,7 +128,7 @@ def run_tune(indexes: list[str]) -> dict:
     items = [x for x in load(GOLDEN) if x["expected_moments"]]
     out = {"n_questions": len(items), "runs": {}, "per_question": {}}
     for ix in indexes:
-        for strat in MODES + tuple(STRATEGIES) + (("final",) if ix == "app" else ()):
+        for strat in MODES + tuple(STRATEGIES) + (("final", "final-camel-split", "final-camel-append") if ix == "app" else ()):
             run = f"{ix}/{strat}"
             rows = score_items(items, lambda it: ranked(it["question"], ix, strat))
             out["per_question"][run], out["runs"][run] = rows, summarise(rows)
@@ -223,7 +224,10 @@ def write_report(res: dict, path: Path) -> None:
           "redundancy is cosine between chunk vectors. Grouped = Qdrant query_points_groups(group_by=video_id), "
           "2 chunks per video, at most 4 videos, keeping videos whose best score >= ratio x the top video's; "
           "'rrf' compares fused scores, 'dense' compares the best chunk's cosine to the query.", "",
-          "## Not-covered floor (top dense cosine, not the RRF score)", "",
+          "## Low-confidence flag (top dense cosine, not the RRF score)", "",
+          "Tested first as a hard refusal; now a soft signal: results are always returned, and `low_confidence` is set "
+          "when an English question's closest chunk is under the floor. The final 'not covered' decision is made by the "
+          "answer step and evaluated there (Phase 7). Counts below read 'kept' = not flagged, 'refused' = flagged.", "",
           "| Index | Floor | Covered still answered | Not-covered refused | Lowest covered | Highest not-covered |",
           "|---|---|---|---|---|---|"]
     for f in fl.values():
@@ -231,17 +235,17 @@ def write_report(res: dict, path: Path) -> None:
                  f"{f['not_covered_refused']}/{f['not_covered_total']} | {f['min_covered']:.3f} | {f['max_not_covered']:.3f} |")
     if "app" in fl:
         a, e = fl["app"], fl["app"]["english_only_floor"]
-        L.append(f"| **app, English questions only (shipped)** | {e['floor']:.3f} | {e['covered_kept']}/{a['covered_total']} | "
+        L.append(f"| **app, English questions only (shipped as a flag)** | {e['floor']:.3f} | {e['covered_kept']}/{a['covered_total']} | "
                  f"{e['not_covered_refused']}/{a['not_covered_total']} | | |")
         L += ["", "No single floor separates them: covered questions go as low as "
               f"{a['min_covered']:.3f} and a not-covered one reaches {a['max_not_covered']:.3f}. app curve "
               "(covered kept / not-covered refused): " + ", ".join(f"{k}: {v[0]}/{v[1]}" for k, v in a["curve"].items()) + ".",
-              f"Shipped floor misses: {', '.join(e['missed']) or 'none'}; covered questions it refuses: {', '.join(e['lost']) or 'none'}.",
+              f"Not flagged although not covered: {', '.join(e['missed']) or 'none'}; covered but flagged: {', '.join(e['lost']) or 'none'}.",
               "", "| Question | Covered | Language | Top dense cosine |", "|---|---|---|---|"]
         for x in sorted(a["per_question"], key=lambda x: x["top_cos"]):
             L.append(f"| {x['id']} | {'yes' if x['covered'] else 'no'} | {x['lang']} | {x['top_cos']:.3f} |")
     s = r["runs"][win]
-    if win == "app/final":
+    if win.startswith("app/final"):
         L += ["", "## Decisions (a change is kept only if the numbers improve)", "",
               "- (a) English-only dense vectors: not kept. For MiniLM 97% of vectors are identical anyway (128-token limit); "
               "the 3% that differ are short-English chunks where the Roman Urdu text is what Roman Urdu questions match "
@@ -249,16 +253,22 @@ def write_report(res: dict, path: Path) -> None:
               "- (a) English-only BM25: kept, for English questions only (routed by language). Multi-video MRR 0.52 -> 0.74 "
               "with hit@3 and recall@5 unchanged; Roman Urdu questions keep the mixed BM25 (recall@5 stays 1.00).",
               "- (b) Cap of 2 per video: not kept (recall@5 0.91 -> 0.80). MMR 0.5: not kept (multi-video recall@5 0.74 -> 0.67).",
-              "- (b) MMR 0.7: kept. Recall@5 +0.01, MRR +0.01, multi-video recall@5 +0.03, multi-video MRR -0.01. "
-              "That is about one moment, so within noise; it is the only diversity step that does not cost recall.",
+              "- (b) MMR 0.7: kept, but its effect is within noise, not an improvement: recall@5 +0.01, MRR +0.01, "
+              "multi-video recall@5 +0.03, multi-video MRR -0.01, about one moment on 24 questions. It is kept because it "
+              "is the only diversity step that does not cost recall.",
               "- (c) Grouped: not kept. Every ratio loses recall@5 (0.68-0.77) because it returns only 2.7-4.4 chunks; its "
               "slightly higher multi-video MRR (0.75-0.79) comes from returning fewer results, not better ones. With the RRF "
               "score the ratio is unusable: Qdrant's fused scores fall off steeply, so 0.80+ keeps about 1.4 videos.",
-              "- Not-covered floor: a separate check on the top dense cosine, so it works with MMR as well. Applied to "
-              "English questions only, at 0.50 (see the table above)."]
+              "- Not-covered floor: no single value separates covered from not-covered questions, so it is shipped as a "
+              "soft low_confidence flag (English questions only, 0.50), not a refusal. 'Not covered' is decided by the "
+              "answer step (Phase 7).",
+              "- CamelCase in questions (RecursiveCharacterTextSplitter -> recursive character text splitter): "
+              + _camel_line(r)]
     L += ["", f"## Winner: {win}", "", *HDR, _row(win, s["overall"])]
-    if win == "app/final":
-        L += [_row("app/mmr0.7 (same, no floor)", r["runs"]["app/mmr0.7"]["overall"]),
+    if win.startswith("app/final"):
+        L += [_row("app/final (without CamelCase)", r["runs"]["app/final"]["overall"]),
+              *(_row(f"app/final-camel-{m}", r["runs"][f"app/final-camel-{m}"]["overall"]) for m in ("split", "append")
+                if f"app/final-camel-{m}" in r["runs"] and f"app/final-camel-{m}" != win),
               _row("e5/hybrid (app before Phase 3 tuning)", r["runs"]["e5/hybrid"]["overall"]) if "e5/hybrid" in r["runs"] else ""]
     L += ["",
           "| Type | n | Hit@3 | Recall@5 | MRR | Avg returned |", "|---|---|---|---|---|---|"]
@@ -272,7 +282,24 @@ def write_report(res: dict, path: Path) -> None:
         cause = causes.get(x["id"], "Cause: retrieval miss")
         L.append(f"- **{x['id']}** ({x['type']}) \"{golden[x['id']]['question']}\": recall@5 {x['recall@5']:.2f}, "
                  f"MRR {x['mrr']:.2f}. {cause}. Top 5: {', '.join(x['top5'])}")
+    L += render_heldout()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
+
+
+def _camel_line(r: dict) -> str:
+    if "app/final-camel-split" not in r["runs"]:
+        return "not tested."
+    base = r["runs"]["app/final"]["overall"]
+    out = []
+    for m in ("split", "append"):
+        o = r["runs"][f"app/final-camel-{m}"]["overall"]
+        out.append(f"{m}: hit@3 {o['hit@3']:.2f}, recall@5 {o['recall@5']:.2f}, MRR {o['mrr']:.2f}")
+    return (f"tested on the golden set only (final without it: hit@3 {base['hit@3']:.2f}, recall@5 "
+            f"{base['recall@5']:.2f}, MRR {base['mrr']:.2f}); " + "; ".join(out) + ". " + CAMEL_DECISION)
+
+
+CAMEL_DECISION = ("Kept 'append' (keep the word, add the split form): it equals or beats every overall metric; "
+                  "'split' alone lowers p5's MRR because the transcript also has the one-word form AgentExecutor.")
 
 
 def pick_winner(r: dict, index: str) -> str:
@@ -286,6 +313,43 @@ def pick_winner(r: dict, index: str) -> str:
 
 
 # ---------------------------------------------------------------- held-out (run once)
+def render_heldout() -> list[str]:
+    """Every held-out run, oldest first (at most two: see main)."""
+    files = sorted(EVALS.glob("results_heldout_*.json"))
+    if not files:
+        return []
+    qs = {x["id"]: x["question"] for x in load(HELDOUT)}
+    L = ["", f"## Held-out set ({len(qs)} questions, never used for tuning)", "",
+         "Written and committed before tuning (commit 548fb2c). "
+         + ("Scored twice: the first run used a wrong label for h1 (it was missing Video 2, 28:34-30:07, a real "
+            "parallel-chain explanation found in the user's review). The setup was the same frozen one both times; "
+            "only the label changed." if len(files) > 1 else "Scored once with the frozen final setup."), "",
+         "Both runs used the setup frozen at the time: hard not-covered floor, no CamelCase handling. Since then the "
+         "floor became a soft flag (no effect on the covered questions, all of which returned results) and CamelCase "
+         "'append' was added after the golden-set test. The held-out set is not re-scored for those changes: a third "
+         "run would turn it into a tuning set. h4 (RecursiveCharacterTextSplitter) is the question CamelCase targets.", ""]
+    for f in files:
+        res = json.loads(f.read_text(encoding="utf-8"))
+        o = res["summary"]["overall"]
+        L += [f"### Run {res['date']}: labels v{res.get('labels_version', 1)} ({res.get('reason', 'first and planned only run')})", "",
+              f"Setup: {res['setup']}, not-covered floor {res['floor']:.2f} (hard refusal at the time).", "",
+              "| Covered questions | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR | Avg returned |",
+              "|---|---|---|---|---|---|---|---|---|",
+              f"| {o['n']} | {o['hit@3']:.2f} | {o['recall@3']:.2f} | {o['precision@3']:.2f} | {o['hit@5']:.2f} | "
+              f"{o['recall@5']:.2f} | {o['precision@5']:.2f} | {o['mrr']:.2f} | {o['n_returned']:.1f} |", "",
+              "| Question | Type | Hit@3 | Recall@5 | MRR | Returned | Top dense cosine |", "|---|---|---|---|---|---|---|"]
+        cos = {x["id"]: x for x in res["not_covered"]}
+        for x in res["rows"]:
+            L.append(f"| {x['id']} {qs[x['id']]} | {x['type']} | {x['hit@3']:.2f} | {x['recall@5']:.2f} | "
+                     f"{x['mrr']:.2f} | {x['n_returned']} | {cos[x['id']]['top_cos']:.3f} |")
+        for x in res["not_covered"]:
+            if not x["covered"]:
+                L.append(f"| {x['id']} {qs[x['id']]} | not-in-playlist | | | | {x['returned']} "
+                         f"({'refused' if x['returned'] == 0 else 'NOT refused'}) | {x['top_cos']:.3f} |")
+        L.append("")
+    return L
+
+
 def run_heldout(index: str, strategy: str, floor: float) -> dict:
     from lecturemap.search import top_dense_similarity
     model, coll, _ = INDEXES[index]
@@ -309,6 +373,7 @@ def main():
     p.add_argument("what", choices=["build", "tune", "report", "heldout"])
     p.add_argument("indexes", nargs="*")
     p.add_argument("--strategy-index", default=None)
+    p.add_argument("--rescore-reason", default=None, help="held-out only: why it is being scored a second time")
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if a.what == "build":
@@ -322,39 +387,22 @@ def main():
     date = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
     if a.what == "heldout":
         final = json.loads((EVALS / "final_setup.json").read_text(encoding="utf-8"))
-        if list(EVALS.glob("results_heldout_*.json")):
-            sys.exit("held-out already scored once; see evals/results_heldout_*.json")
-        res = run_heldout(final["index"], final["strategy"], final["floor"]) | {"date": date}
+        done = sorted(EVALS.glob("results_heldout_*.json"))
+        if len(done) >= 2 or (done and not a.rescore_reason):
+            sys.exit(f"held-out already scored {len(done)}x; a second run needs --rescore-reason, a third is not allowed")
+        res = run_heldout(final["index"], final["strategy"], final["floor"]) | {
+            "date": date, "labels_version": json.loads(HELDOUT.read_text(encoding="utf-8"))["version"],
+            "reason": a.rescore_reason or "first and planned only run"}
         (EVALS / f"results_heldout_{date}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
-        o = res["summary"]["overall"]
-        golden_q = {x["id"]: x["question"] for x in load(HELDOUT)}
-        L = ["", f"## Held-out set ({len(load(HELDOUT))} questions, scored once with the final setup on {date})", "",
-             f"Setup: {res['setup']}, not-covered floor {final['floor']:.3f}. These questions were written and committed "
-             "before tuning and never used to choose anything.", "",
-             "| Covered questions | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR | Avg returned |",
-             "|---|---|---|---|---|---|---|---|---|",
-             f"| {o['n']} | {o['hit@3']:.2f} | {o['recall@3']:.2f} | {o['precision@3']:.2f} | {o['hit@5']:.2f} | "
-             f"{o['recall@5']:.2f} | {o['precision@5']:.2f} | {o['mrr']:.2f} | {o['n_returned']:.1f} |", "",
-             "| Question | Type | Hit@3 | Recall@5 | MRR | Returned | Top dense cosine |", "|---|---|---|---|---|---|---|"]
-        cos = {x["id"]: x for x in res["not_covered"]}
-        for x in res["rows"]:
-            L.append(f"| {x['id']} {golden_q[x['id']]} | {x['type']} | {x['hit@3']:.2f} | {x['recall@5']:.2f} | "
-                     f"{x['mrr']:.2f} | {x['n_returned']} | {cos[x['id']]['top_cos']:.3f} |")
-        for x in res["not_covered"]:
-            if not x["covered"]:
-                L.append(f"| {x['id']} {golden_q[x['id']]} | not-in-playlist | | | | {x['returned']} "
-                         f"({'refused' if x['returned'] == 0 else 'NOT refused'}) | {x['top_cos']:.3f} |")
-        with (EVALS / "report.md").open("a", encoding="utf-8") as f:
-            f.write("\n".join(L) + "\n")
-        print("\n".join(L))
-        return
+        print("\n".join(render_heldout()))
+        return print("now run: python evals/run_evals.py report")
     idx = a.indexes or list(INDEXES)
     r = run_tune(idx)
     floors = {ix: floor_analysis(ix) for ix in idx}
     best_ix = a.strategy_index or max(idx, key=lambda ix: (r["runs"][f"{ix}/hybrid"]["overall"]["recall@5"],
                                                          r["runs"][f"{ix}/hybrid"]["overall"]["mrr"]))
     if "app" in idx:  # decided from the (a)/(b)/(c) tables; see report
-        best_ix, win = "app", "app/final"
+        best_ix, win = "app", ("app/final-camel-append" if config.QUERY_CAMEL == "append" else "app/final")
     else:
         win = pick_winner(r, best_ix)
     res = {"date": date, "golden_items": len(load(GOLDEN)),

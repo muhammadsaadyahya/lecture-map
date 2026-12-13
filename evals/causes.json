@@ -1,5 +1,6 @@
 {
- "u6": "Cause: refused by the not-covered floor. Its top dense cosine (0.364) is the lowest of all 28 questions because the playlist only mentions computer vision in passing. Without the floor it finds 3 of 4 mentions (recall@5 0.75); with it, search says 'not covered' instead of pointing at those mentions. Accepted: the same floor refuses 3 of 4 truly not-covered questions",
+ "u6": "Cause: partial question; finds 3 of 4 passing mentions, and the low-confidence flag is set (top cosine 0.364)",
  "p11": "Cause: Video 5's JSON moment is only 26 s (1:02:32-1:02:58) inside a chunk that is mostly about TypedDict vs Pydantic, so it never ranks; the Video 6 JsonOutputParser chapter is found at rank 3, and Video 3 model-setup chunks take ranks 2 and 4",
- "p15": "Cause: the Video 4 chat-history demo matches 'remember earlier messages' most strongly and fills 4 of the top 5; MMR lets one other video in, but it's Video 17 (tool calling), not Video 2's Memory chapter or the Ollama chat-history section"
+ "p15": "Cause: the Video 4 chat-history demo matches 'remember earlier messages' most strongly and fills 4 of the top 5; MMR lets one other video in, but it's Video 17 (tool calling), not Video 2's Memory chapter or the Ollama chat-history section",
+ "u4": "Cause: finds 2 of 3 moments at ranks 1-2 (Video 14's RAG-vs-fine-tuning recap at 58:20 and the roadmap section), but not Video 14's main 11-minute fine-tuning explanation (10:56-22:40), which talks about fine-tuning without the 'RAG vs' contrast the question uses; MMR then spends ranks 3-5 on other videos"
 }

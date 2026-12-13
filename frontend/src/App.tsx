@@ -10,6 +10,7 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<string>('')
   const [moments, setMoments] = useState<Moment[] | null>(null)
+  const [weak, setWeak] = useState(false)
   const [asked, setAsked] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,6 +48,7 @@ export default function App() {
     try {
       const r = await searchMoments(text, scope || null)
       setMoments(r.moments)
+      setWeak(r.low_confidence)
       setAsked(text)
       const url = new URL(window.location.href)
       url.searchParams.set('q', text)
@@ -124,10 +126,11 @@ export default function App() {
               <h2 className="results-head">
                 {moments.length
                   ? <>Where <q>{asked}</q> is explained</>
-                  : scope
-                    ? <>Nothing in this video matches <q>{asked}</q>. Try other words, or search all videos.</>
-                    : <>This playlist doesn’t cover <q>{asked}</q>. Try other words if you think it should.</>}
+                  : <>Nothing in the indexed videos matches <q>{asked}</q>. Try other words, or search all videos.</>}
               </h2>
+              {weak && moments.length > 0 && (
+                <p className="results-note">These are weak matches. The playlist may not cover this topic.</p>
+              )}
               {moments.some((m) => !m.snippet.text_en) && moments.length > 0 && (
                 <p className="results-note">Excerpts are what the teacher says, in Roman Urdu. English translations appear here once the translation step has run.</p>
               )}

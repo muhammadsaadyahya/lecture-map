@@ -97,7 +97,8 @@ def test_labels_and_language():
 def test_fullwidth_brackets_are_accepted(monkeypatch):
     from lecturemap import answer
     srcs = [_src(16, 1251.0, 1310.0)]
-    monkeypatch.setattr(answer.search_mod, "find", lambda *a, **k: [{**s, "prefix": "p", "text_en": "x"} for s in srcs])
+    monkeypatch.setattr(answer.search_mod, "find", lambda *a, **k: ([{**s, "prefix": "p", "text_en": "x"} for s in srcs],
+                                                                   {"low_confidence": False, "top_cos": 0.6}))
     monkeypatch.setattr(answer, "chat", lambda *a, **k: "Fine tuning is costly【Video 14 @ 20:51-21:50】.")
     r = answer.ask("What are the problems with fine tuning?")
     assert not r["not_covered"] and r["stats"]["valid"] == 1 and r["answer"] == "Fine tuning is costly[[1]]."
@@ -118,3 +119,11 @@ def test_mmr_prefers_a_different_video_when_lambda_is_low():
             {"video_id": "B", "score": 0.8, "_vec": b}]
     assert [h["video_id"] for h in mmr(hits, lam=0.5, k=3)] == ["A", "B", "A"]
     assert [h["video_id"] for h in mmr(hits, lam=1.0, k=3)] == ["A", "A", "B"]
+
+
+def test_split_camel_keeps_product_names():
+    from lecturemap.search import split_camel
+    q = "RecursiveCharacterTextSplitter vs LangChain TypedDict"
+    assert split_camel(q, "split") == "recursive character text splitter vs LangChain typed dict"
+    assert split_camel(q, "append").startswith("RecursiveCharacterTextSplitter recursive character text splitter vs LangChain")
+    assert split_camel(q, "off") == q

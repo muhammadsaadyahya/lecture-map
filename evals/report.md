@@ -1,4 +1,4 @@
-# LectureMap eval report (2026-12-14_0054)
+# LectureMap eval report (2026-12-14_0110)
 
 Golden set v3: 28 questions, all verified by the user. 24 have expected moments and are scored for retrieval; the 4 not-in-playlist questions are scored by the not-covered floor.
 
@@ -44,11 +44,15 @@ Multi-video columns are the focus (7 questions).
 | app/group-dense-0.80 | 0.88 | 0.76 | 0.80 | 0.52 | 0.75 | 4.4 | 2.2 |
 | app/group-dense-0.85 | 0.88 | 0.72 | 0.79 | 0.48 | 0.79 | 3.8 | 1.9 |
 | app/group-dense-0.90 | 0.83 | 0.68 | 0.75 | 0.48 | 0.79 | 3.2 | 1.6 |
-| app/final | 0.92 | 0.89 | 0.81 | 0.77 | 0.73 | 9.6 | 3.4 |
+| app/final | 0.96 | 0.92 | 0.83 | 0.77 | 0.73 | 10.0 | 3.6 |
+| app/final-camel-split | 0.96 | 0.92 | 0.84 | 0.77 | 0.73 | 10.0 | 3.4 |
+| app/final-camel-append | 0.96 | 0.92 | 0.86 | 0.77 | 0.73 | 10.0 | 3.3 |
 
 Cap = at most 2 chunks per video in the top 5. MMR: relevance is the RRF score scaled to 0-1, redundancy is cosine between chunk vectors. Grouped = Qdrant query_points_groups(group_by=video_id), 2 chunks per video, at most 4 videos, keeping videos whose best score >= ratio x the top video's; 'rrf' compares fused scores, 'dense' compares the best chunk's cosine to the query.
 
-## Not-covered floor (top dense cosine, not the RRF score)
+## Low-confidence flag (top dense cosine, not the RRF score)
+
+Tested first as a hard refusal; now a soft signal: results are always returned, and `low_confidence` is set when an English question's closest chunk is under the floor. The final 'not covered' decision is made by the answer step and evaluated there (Phase 7). Counts below read 'kept' = not flagged, 'refused' = flagged.
 
 | Index | Floor | Covered still answered | Not-covered refused | Lowest covered | Highest not-covered |
 |---|---|---|---|---|---|
@@ -57,10 +61,10 @@ Cap = at most 2 chunks per video in the top 5. MMR: relevance is the RRF score s
 | e5-en (best single floor) | 0.0000 | 24/24 | 0/4 | 0.794 | 0.877 |
 | minilm-en (best single floor) | 0.4966 | 22/24 | 3/4 | 0.364 | 0.547 |
 | app (best single floor) | 0.4966 | 22/24 | 3/4 | 0.364 | 0.547 |
-| **app, English questions only (shipped)** | 0.500 | 23/24 | 3/4 | | |
+| **app, English questions only (shipped as a flag)** | 0.500 | 23/24 | 3/4 | | |
 
 No single floor separates them: covered questions go as low as 0.364 and a not-covered one reaches 0.547. app curve (covered kept / not-covered refused): 0.36: 24/0, 0.44: 23/0, 0.46: 23/1, 0.48: 22/2, 0.5: 21/3, 0.55: 20/4.
-Shipped floor misses: u7; covered questions it refuses: u6.
+Not flagged although not covered: u7; covered but flagged: u6.
 
 | Question | Covered | Language | Top dense cosine |
 |---|---|---|---|
@@ -98,37 +102,45 @@ Shipped floor misses: u7; covered questions it refuses: u6.
 - (a) English-only dense vectors: not kept. For MiniLM 97% of vectors are identical anyway (128-token limit); the 3% that differ are short-English chunks where the Roman Urdu text is what Roman Urdu questions match (p12 drops from recall@5 1.00 to 0.00). For e5 it is worse on every overall metric.
 - (a) English-only BM25: kept, for English questions only (routed by language). Multi-video MRR 0.52 -> 0.74 with hit@3 and recall@5 unchanged; Roman Urdu questions keep the mixed BM25 (recall@5 stays 1.00).
 - (b) Cap of 2 per video: not kept (recall@5 0.91 -> 0.80). MMR 0.5: not kept (multi-video recall@5 0.74 -> 0.67).
-- (b) MMR 0.7: kept. Recall@5 +0.01, MRR +0.01, multi-video recall@5 +0.03, multi-video MRR -0.01. That is about one moment, so within noise; it is the only diversity step that does not cost recall.
+- (b) MMR 0.7: kept, but its effect is within noise, not an improvement: recall@5 +0.01, MRR +0.01, multi-video recall@5 +0.03, multi-video MRR -0.01, about one moment on 24 questions. It is kept because it is the only diversity step that does not cost recall.
 - (c) Grouped: not kept. Every ratio loses recall@5 (0.68-0.77) because it returns only 2.7-4.4 chunks; its slightly higher multi-video MRR (0.75-0.79) comes from returning fewer results, not better ones. With the RRF score the ratio is unusable: Qdrant's fused scores fall off steeply, so 0.80+ keeps about 1.4 videos.
-- Not-covered floor: a separate check on the top dense cosine, so it works with MMR as well. Applied to English questions only, at 0.50 (see the table above).
+- Not-covered floor: no single value separates covered from not-covered questions, so it is shipped as a soft low_confidence flag (English questions only, 0.50), not a refusal. 'Not covered' is decided by the answer step (Phase 7).
+- CamelCase in questions (RecursiveCharacterTextSplitter -> recursive character text splitter): tested on the golden set only (final without it: hit@3 0.96, recall@5 0.92, MRR 0.83); split: hit@3 0.96, recall@5 0.92, MRR 0.84; append: hit@3 0.96, recall@5 0.92, MRR 0.86. Kept 'append' (keep the word, add the split form): it equals or beats every overall metric; 'split' alone lowers p5's MRR because the transcript also has the one-word form AgentExecutor.
 
-## Winner: app/final
+## Winner: app/final-camel-append
 
 | Run | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR | Avg returned |
 |---|---|---|---|---|---|---|---|---|
-| app/final | 0.92 | 0.80 | 0.56 | 0.96 | 0.89 | 0.51 | 0.81 | 9.6 |
-| app/mmr0.7 (same, no floor) | 0.96 | 0.82 | 0.58 | 1.00 | 0.92 | 0.53 | 0.83 | 10.0 |
+| app/final-camel-append | 0.96 | 0.82 | 0.63 | 1.00 | 0.92 | 0.57 | 0.86 | 10.0 |
+| app/final (without CamelCase) | 0.96 | 0.82 | 0.58 | 1.00 | 0.92 | 0.53 | 0.83 | 10.0 |
+| app/final-camel-split | 0.96 | 0.82 | 0.61 | 1.00 | 0.92 | 0.57 | 0.84 | 10.0 |
 | e5/hybrid (app before Phase 3 tuning) | 0.83 | 0.73 | 0.62 | 0.88 | 0.82 | 0.62 | 0.76 | 10.0 |
 
 | Type | n | Hit@3 | Recall@5 | MRR | Avg returned |
 |---|---|---|---|---|---|
-| type:explanation | 8 | 1.00 | 1.00 | 0.92 | 10.0 |
-| lang:en | 20 | 0.95 | 0.87 | 0.81 | 9.5 |
+| type:explanation | 8 | 1.00 | 1.00 | 1.00 | 10.0 |
+| lang:en | 20 | 1.00 | 0.91 | 0.87 | 10.0 |
 | type:fact | 5 | 1.00 | 1.00 | 0.90 | 10.0 |
 | type:multi-video | 7 | 0.86 | 0.77 | 0.73 | 10.0 |
 | lang:ur | 4 | 0.75 | 1.00 | 0.81 | 10.0 |
-| type:partial | 1 | 0.00 | 0.00 | 0.00 | 0.0 |
+| type:partial | 1 | 1.00 | 0.75 | 0.50 | 10.0 |
 | type:tricky-wording | 3 | 1.00 | 1.00 | 0.83 | 10.0 |
 
-### Worst 3 questions (app/final)
+### Worst 3 questions (app/final-camel-append)
 
-- **u6** (partial) "What is computer vision?": recall@5 0.00, MRR 0.00. Cause: refused by the not-covered floor. Its top dense cosine (0.364) is the lowest of all 28 questions because the playlist only mentions computer vision in passing. Without the floor it finds 3 of 4 mentions (recall@5 0.75); with it, search says 'not covered' instead of pointing at those mentions. Accepted: the same floor refuses 3 of 4 truly not-covered questions. Top 5: 
 - **p11** (multi-video) "How do I get JSON back from an LLM instead of plain text?": recall@5 0.50, MRR 0.33. Cause: Video 5's JSON moment is only 26 s (1:02:32-1:02:58) inside a chunk that is mostly about TypedDict vs Pydantic, so it never ranks; the Video 6 JsonOutputParser chapter is found at rank 3, and Video 3 model-setup chunks take ranks 2 and 4. Top 5: Op6PbJZ5b2Q@121, HdcLE8JuMrA@1795, Op6PbJZ5b2Q@1301, HdcLE8JuMrA@591, SEWS9P4ODmc@2345
 - **p15** (multi-video) "How do I make my chatbot remember earlier messages?": recall@5 0.50, MRR 0.50. Cause: the Video 4 chat-history demo matches 'remember earlier messages' most strongly and fills 4 of the top 5; MMR lets one other video in, but it's Video 17 (tool calling), not Video 2's Memory chapter or the Ollama chat-history section. Top 5: 3TGqlQxpuU0@3160, 3TGqlQxpuU0@2509, EzYaFF7ahKw@2676, 3TGqlQxpuU0@4598, 3TGqlQxpuU0@2560
+- **u4** (multi-video) "RAG vs fine-tuning, when should I use which?": recall@5 0.67, MRR 1.00. Cause: finds 2 of 3 moments at ranks 1-2 (Video 14's RAG-vs-fine-tuning recap at 58:20 and the roadmap section), but not Video 14's main 11-minute fine-tuning explanation (10:56-22:40), which talks about fine-tuning without the 'RAG vs' contrast the question uses; MMR then spends ranks 3-5 on other videos. Top 5: X0btK9X0Xnk@3500, pSVk-5WemQ0@2246, bL92ALSZ2Cg@480, X0btK9X0Xnk@2150, J5_-l7WIO_w@0
 
-## Held-out set (6 questions, scored once with the final setup on 2026-12-14_0100)
+## Held-out set (6 questions, never used for tuning)
 
-Setup: app/final, not-covered floor 0.500. These questions were written and committed before tuning and never used to choose anything.
+Written and committed before tuning (commit 548fb2c). Scored twice: the first run used a wrong label for h1 (it was missing Video 2, 28:34-30:07, a real parallel-chain explanation found in the user's review). The setup was the same frozen one both times; only the label changed.
+
+Both runs used the setup frozen at the time: hard not-covered floor, no CamelCase handling. Since then the floor became a soft flag (no effect on the covered questions, all of which returned results) and CamelCase 'append' was added after the golden-set test. The held-out set is not re-scored for those changes: a third run would turn it into a tuning set. h4 (RecursiveCharacterTextSplitter) is the question CamelCase targets.
+
+### Run 2026-12-14_0100: labels v1 (first run; h1 label later found to miss Video 2 28:34-30:07)
+
+Setup: app/final, not-covered floor 0.50 (hard refusal at the time).
 
 | Covered questions | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR | Avg returned |
 |---|---|---|---|---|---|---|---|---|
@@ -142,3 +154,21 @@ Setup: app/final, not-covered floor 0.500. These questions were written and comm
 | h4 RecursiveCharacterTextSplitter kaise kaam karta hai? | explanation | 0.00 | 0.00 | 0.00 | 10 | 0.529 |
 | h5 What does the @tool decorator do? | fact | 1.00 | 1.00 | 1.00 | 10 | 0.597 |
 | h6 How do I build a text-to-SQL agent that queries my Postgres database? | not-in-playlist | | | | 0 (refused) | 0.434 |
+
+### Run 2026-12-14_0109: labels v2 (second run: h1 label fixed (Video 2 28:34-30:07 added after user review); same frozen setup)
+
+Setup: app/final, not-covered floor 0.50 (hard refusal at the time).
+
+| Covered questions | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR | Avg returned |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 0.80 | 0.70 | 0.53 | 0.80 | 0.70 | 0.48 | 0.70 | 10.0 |
+
+| Question | Type | Hit@3 | Recall@5 | MRR | Returned | Top dense cosine |
+|---|---|---|---|---|---|---|
+| h1 How do I run two chains at the same time and combine their outputs? | multi-video | 1.00 | 0.50 | 1.00 | 10 | 0.687 |
+| h2 How can I write if-else logic inside a LangChain chain? | multi-video | 1.00 | 1.00 | 1.00 | 10 | 0.675 |
+| h3 Kisi website ka content LangChain mein kaise load karte hain? | explanation | 1.00 | 1.00 | 0.50 | 10 | 0.522 |
+| h4 RecursiveCharacterTextSplitter kaise kaam karta hai? | explanation | 0.00 | 0.00 | 0.00 | 10 | 0.529 |
+| h5 What does the @tool decorator do? | fact | 1.00 | 1.00 | 1.00 | 10 | 0.597 |
+| h6 How do I build a text-to-SQL agent that queries my Postgres database? | not-in-playlist | | | | 0 (refused) | 0.434 |
+

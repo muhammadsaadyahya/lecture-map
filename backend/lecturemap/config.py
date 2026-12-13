@@ -33,7 +33,8 @@ COLLECTION = os.getenv("QDRANT_COLLECTION", "lecturemap_v2")  # "lecturemap" = t
 DENSE_MODEL = os.getenv("DENSE_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 EMBED_TEXT = os.getenv("EMBED_TEXT", "mixed")  # dense text: "mixed" (en + roman + hindi) or "en" (prefix + English)
 MMR_LAMBDA = 0.7          # relevance vs diversity when re-ranking the 30 hybrid candidates
-NOT_COVERED_FLOOR_EN = 0.50  # top dense cosine below this -> "not covered" (English questions only)
+NOT_COVERED_FLOOR_EN = 0.50  # top dense cosine below this -> low_confidence flag (English questions only; a hint, not a refusal)
+QUERY_CAMEL = os.getenv("QUERY_CAMEL", "append")  # split CamelCase words in questions: "off", "split" or "append"
 SPARSE_MODEL = "Qdrant/bm25"
 PREFETCH_K = 30
 MERGE_GAP_S = 15.0  # hits in the same video closer than this become one range

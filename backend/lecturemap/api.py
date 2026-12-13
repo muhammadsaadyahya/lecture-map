@@ -51,13 +51,13 @@ def search(body: SearchIn):
     if body.video_id and body.video_id not in _indexed_ids():
         raise HTTPException(404, "That video is not indexed yet.")
     meta = {v["video_id"]: v for v in youtube.playlist_meta()}
-    moments = search_mod.search(body.query, top=body.top, video_id=body.video_id)
+    moments, signal = search_mod.search(body.query, top=body.top, video_id=body.video_id)
     for m in moments:
         m["embeddable"] = meta[m["video_id"]]["embeddable"]
         m["series_no"] = youtube.series_no(m["video_no"])
         m["youtube_url"] = f"https://www.youtube.com/watch?v={m['video_id']}&t={int(m['start'])}s"
-    # empty = below the not-covered floor (or nothing matched in the chosen video)
-    return {"query": body.query, "moments": moments, "not_covered": not moments}
+    # low_confidence: the closest chunk is a weak match, so the playlist may not cover this (a hint only)
+    return {"query": body.query, "moments": moments, "low_confidence": signal["low_confidence"]}
 
 
 class AskIn(BaseModel):

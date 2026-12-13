@@ -220,5 +220,7 @@
    "returned": 0
   }
  ],
- "date": "2026-12-14_0100"
+ "date": "2026-12-14_0100",
+ "labels_version": 1,
+ "reason": "first run; h1 label later found to miss Video 2 28:34-30:07"
 }

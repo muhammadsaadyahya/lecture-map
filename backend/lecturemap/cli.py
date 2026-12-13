@@ -73,9 +73,9 @@ def cmd_translate(a):
 def cmd_search(a):
     from .search import search
     sys.stdout.reconfigure(encoding="utf-8")
-    moments = search(a.query, top=a.top)
-    if not moments:
-        print("not covered in this playlist (below the not-covered floor)")
+    moments, signal = search(a.query, top=a.top)
+    if signal["low_confidence"]:
+        print(f"low confidence: closest chunk cosine {signal['top_cos']:.3f} (the playlist may not cover this)")
     for m in moments:
         mm, ss = divmod(int(m["start"]), 60)
         print(f"[{m['score']:.3f}] #{m['video_no']} {mm}:{ss:02d}-{int(m['end'])//60}:{int(m['end'])%60:02d}  {m['chapter']}")

@@ -157,21 +157,46 @@ def grouped(query: str, ratio: float = 0.85, per_video: int = 2, max_videos: int
     return out
 
 
-def find(query: str, k: int = 12, video_id: str | None = None, collection: str = config.COLLECTION,
-         dense_model: str = config.DENSE_MODEL, floor: float | None = config.NOT_COVERED_FLOOR_EN) -> list[dict]:
-    """The app's retrieval: not-covered floor -> hybrid candidates -> MMR. [] means "not covered".
+# Product names that the transcripts (after the glossary fixes) spell as one word: never split these.
+_KEEP_CAMEL = {"langchain", "langgraph", "llamaindex", "openai", "chatgpt", "youtube", "github", "huggingface",
+               "langsmith", "fastapi", "javascript", "typescript", "pypdf", "chromadb"}
+_CAMEL = re.compile(r"\b[A-Za-z]*[a-z][A-Z][A-Za-z]*\b")
 
-    The floor is checked against the whole playlist (even when searching one video) and only for
-    English questions: MiniLM scores Roman Urdu questions lower, so a floor there would hide real answers.
+
+def split_camel(query: str, mode: str = config.QUERY_CAMEL) -> str:
+    """RecursiveCharacterTextSplitter -> recursive character text splitter (the teacher says it as words).
+    mode: "split" replaces the word, "append" keeps it and adds the split form, "off" does nothing."""
+    if mode == "off":
+        return query
+
+    def fix(m):
+        w = m.group(0)
+        if w.lower() in _KEEP_CAMEL:
+            return w
+        parts = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", w).lower()
+        return parts if mode == "split" else f"{w} {parts}"
+    return _CAMEL.sub(fix, query)
+
+
+def find(query: str, k: int = 12, video_id: str | None = None, collection: str = config.COLLECTION,
+         dense_model: str = config.DENSE_MODEL, floor: float | None = config.NOT_COVERED_FLOOR_EN,
+         camel: str = config.QUERY_CAMEL) -> tuple[list[dict], dict]:
+    """The app's retrieval: hybrid candidates (BM25 routed by language) -> MMR.
+
+    Returns (hits, signal). signal["low_confidence"] is True when an English question's closest chunk
+    (dense cosine, whole playlist) is under the floor. It is a hint only: results are still returned and
+    the answer step decides whether the playlist covers the question. Roman Urdu questions are never
+    flagged, because MiniLM scores them lower across the board.
     """
-    qvec = embeddings.embed_query(query, dense_model)
-    if floor is not None and question_language(query) == "en":
-        if top_dense_similarity(query, collection, dense_model, qvec) < floor:
-            return []
-    hits, _ = candidates(query, k=config.PREFETCH_K, collection=collection, dense_model=dense_model,
+    q = split_camel(query, camel)
+    qvec = embeddings.embed_query(q, dense_model)
+    top = top_dense_similarity(q, collection, dense_model, qvec)
+    low = floor is not None and question_language(query) == "en" and top < floor
+    hits, _ = candidates(q, k=config.PREFETCH_K, collection=collection, dense_model=dense_model,
                          video_id=video_id, qvec=qvec)
     out = mmr(hits, lam=config.MMR_LAMBDA, k=k)
-    return [{key: v for key, v in h.items() if key != "_vec"} | {"rank": i + 1} for i, h in enumerate(out)]
+    hits = [{key: v for key, v in h.items() if key != "_vec"} | {"rank": i + 1} for i, h in enumerate(out)]
+    return hits, {"low_confidence": low, "top_cos": round(top, 4)}
 
 
 def merge_hits(hits: list[dict], gap: float = config.MERGE_GAP_S) -> list[dict]:
@@ -244,8 +269,9 @@ def _clip(s: str) -> str:
     return s if len(s) <= SNIPPET_MAX_CHARS else s[:SNIPPET_MAX_CHARS].rsplit(" ", 1)[0] + "…"
 
 
-def search(query: str, top: int = 3, video_id: str | None = None) -> list[dict]:
-    hits = find(query, k=12, video_id=video_id)
+def search(query: str, top: int = 3, video_id: str | None = None) -> tuple[list[dict], dict]:
+    """(moments, signal); signal["low_confidence"] marks weak matches (see find)."""
+    hits, signal = find(query, k=12, video_id=video_id)
     out = []
     for m in merge_hits(hits)[:top]:
         sn = snippet(m["video_id"], m["start"], m["end"], query)
@@ -260,4 +286,4 @@ def search(query: str, top: int = 3, video_id: str | None = None) -> list[dict]:
             "snippet": sn,
             "chunk_ids": [c["chunk_index"] for c in m["chunks"]],
         })
-    return out
+    return out, signal

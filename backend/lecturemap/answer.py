@@ -145,9 +145,9 @@ def verify_citations(text: str, sources: list[dict]) -> tuple[str, list[dict], d
 
 def ask(question: str, video_id: str | None = None) -> dict:
     lang = question_language(question)
-    hits = search_mod.find(question, k=12, video_id=video_id)  # [] below the not-covered floor: no Groq call
+    hits, signal = search_mod.find(question, k=12, video_id=video_id)
     sources = build_sources(hits)
-    base = {"question": question, "language": lang, "model": ANSWER_MODEL,
+    base = {"question": question, "language": lang, "model": ANSWER_MODEL, **signal,
             "sources": [{k: s[k] for k in ("label", "video_id", "video_no", "start", "end", "chapter")} for s in sources]}
     if not sources:
         return {**base, "answer": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": [],
