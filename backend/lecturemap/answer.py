@@ -143,12 +143,15 @@ def verify_citations(text: str, sources: list[dict]) -> tuple[str, list[dict], d
     return out, citations, stats
 
 
-def ask(question: str, video_id: str | None = None) -> dict:
+def ask(question: str, video_id: str | None = None, with_contexts: bool = False) -> dict:
+    """with_contexts=True adds the source excerpts the LLM saw (evals only: the API never sends them)."""
     lang = question_language(question)
     hits, signal = search_mod.find(question, k=12, video_id=video_id)
     sources = build_sources(hits)
     base = {"question": question, "language": lang, "model": ANSWER_MODEL, **signal,
             "sources": [{k: s[k] for k in ("label", "video_id", "video_no", "start", "end", "chapter")} for s in sources]}
+    if with_contexts:
+        base["contexts"] = [f"[{s['label']} @ {clock(s['start'])}-{clock(s['end'])}] {s['text']}" for s in sources]
     if not sources:
         return {**base, "answer": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": [],
                 "stats": {"cited": 0, "valid": 0, "dropped": 0, "dropped_items": []}}

@@ -7,3 +7,5 @@ node_modules/
 frontend/dist/
 .pytest_cache/
 evals/golden_review.md
+evals/judge_review.md
+evals/answers/answers_*.json

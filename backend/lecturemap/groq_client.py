@@ -52,8 +52,12 @@ def chat(messages: list[dict], model: str, temperature: float = 0.0,
             if wait > 0:
                 time.sleep(wait)
             _last_call = time.time()
-        r = requests.post(API, json=body, timeout=120,
-                          headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"})
+        try:
+            r = requests.post(API, json=body, timeout=120,
+                              headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"})
+        except (requests.ConnectionError, requests.Timeout):  # DNS blips / dropped connections
+            time.sleep(10 * (attempt + 1))
+            continue
         if r.status_code == 429 or r.status_code >= 500:
             retry = float(r.headers.get("retry-after", 0) or 0)
             time.sleep(max(retry, 5 * (attempt + 1)))
@@ -69,4 +73,4 @@ def chat(messages: list[dict], model: str, temperature: float = 0.0,
         cached.write_text(json.dumps({"model": model, "content": content}, ensure_ascii=False),
                           encoding="utf-8")
         return content
-    raise RuntimeError("Groq: still rate-limited after retries")
+    raise RuntimeError("Groq: still rate-limited or unreachable after retries")

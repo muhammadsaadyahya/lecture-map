@@ -1,0 +1,2078 @@
+{
+ "answers_file": "answers_2026-12-14_0135.json",
+ "judge_provider": "groq",
+ "judge_model": "qwen/qwen3.8-27b",
+ "answer_model": "openai/gpt-oss-120b",
+ "judge_temperature": 0,
+ "prompt_version": 1,
+ "rows": [
+  {
+   "id": "u1",
+   "set": "golden",
+   "type": "explanation",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Chunk overlap is the number of characters that are repeated in the end of one chunk and the beginning of the next chunk.",
+      "supported": true,
+      "reason": "The context states: 'Chunk overlap tells you how many characters will overlap between your two chunks' and describes the overlapping region where characters 'are coming in both'."
+     },
+     {
+      "claim": "Chunk overlap creates an overlapping region between consecutive chunks.",
+      "supported": true,
+      "reason": "The context explicitly mentions 'there is an overlapping region between the two chunks'."
+     },
+     {
+      "claim": "Setting chunk overlap above zero prevents the text from being cut abruptly in the middle.",
+      "supported": true,
+      "reason": "The context explains that the disadvantage of character splitting is that 'text gets cut abruptly from the middle' and that overlap ensures 'context should somehow be passed on to the next chunk' to avoid losing it."
+     },
+     {
+      "claim": "Setting chunk overlap above zero preserves context across chunks.",
+      "supported": true,
+      "reason": "The context states the main idea is that 'context should somehow be passed on to the next chunk' and that overlap provides 'similar context between the two chunks'."
+     },
+     {
+      "claim": "A small overlap (e.g., 10-20 characters for a chunk size of 100) gives enough shared context without creating too many extra chunks.",
+      "supported": true,
+      "reason": "The context states: 'if your chunk size is 100 then what should be the chunk overlap, then It is said that for text-based applications, 10 to 20 is a good number' and notes the trade-off that increasing overlap too much leads to 'more computations' due to more chunks."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.7468974192937216,
+    "noncommittal": false,
+    "questions": [
+     "What is chunk overlap and why is it used when splitting text?",
+     "How does setting a chunk overlap value above zero help preserve context?",
+     "What is a recommended size for chunk overlap relative to the total chunk size?"
+    ]
+   },
+   "correctness": {
+    "score": 0.901739294330279,
+    "f1": 0.8888888888888888,
+    "similarity": 0.9402905106544495,
+    "TP": [
+     "Chunk overlap is the number of characters that consecutive chunks share",
+     "Setting it above zero preserves context that would be lost when text is cut abruptly",
+     "For a chunk size of 100, an overlap of 10-20 characters is suggested",
+     "A small overlap avoids creating too many redundant/extra chunks"
+    ],
+    "FP": [
+     "Chunk overlap is specifically defined as characters repeated in the end of one chunk and the beginning of the next chunk"
+    ],
+    "FN": []
+   }
+  },
+  {
+   "id": "u2",
+   "set": "golden",
+   "type": "explanation",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "MMR stands for Maximum Marginal Relevance.",
+      "supported": true,
+      "reason": "The context explicitly states: 'The first retriever among them that we are going to discuss is called MMR and its full form is Maximum Marginal Relevance.'"
+     },
+     {
+      "claim": "MMR is an information-retrieval algorithm.",
+      "supported": true,
+      "reason": "The context states: 'MMR is an information retrieval algorithm used to reduce redundancy...'"
+     },
+     {
+      "claim": "MMR selects results that are highly relevant to the query.",
+      "supported": true,
+      "reason": "The context states: 'the core philosophy of MMR is how can we pick results that are not only relevant to the query...'"
+     },
+     {
+      "claim": "MMR selects results that are different from each other.",
+      "supported": true,
+      "reason": "The context states: '...but also different from each other.' and '...ensure that not only the documents it returns are relevant... but at the same time they are also very different from each other.'"
+     },
+     {
+      "claim": "MMR reduces redundancy in the retrieved set.",
+      "supported": true,
+      "reason": "The context states: 'MMR is an information retrieval algorithm used to reduce redundancy in the retrieved result...'"
+     },
+     {
+      "claim": "Standard similarity search returns many documents that repeat the same information.",
+      "supported": true,
+      "reason": "The context states: 'if you do a normal regular similarity search, you will get documents that are all very similar to each other. Many times the same information is repeated...'"
+     },
+     {
+      "claim": "Standard similarity search gives multiple redundant results instead of diverse perspectives.",
+      "supported": true,
+      "reason": "The context states: '...due to which you are not able to get different perspectives. MMR avoids this.' and 'If I find five documents and three of them say roughly the same thing, then that is a wastage.'"
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.5033435821533203,
+    "noncommittal": false,
+    "questions": [
+     "What does MMR stand for and what is its primary purpose in information retrieval?",
+     "How does the MMR algorithm help reduce redundancy in search results?",
+     "What problem does Maximum Marginal Relevance (MMR) solve compared to standard similarity search?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7550742626190186,
+    "f1": 0.75,
+    "similarity": 0.7702970504760742,
+    "TP": [
+     "MMR stands for Maximum Marginal Relevance",
+     "MMR is an information-retrieval algorithm",
+     "MMR selects results that are highly relevant to the query",
+     "MMR selects results that are different from each other",
+     "MMR reduces redundancy in the retrieved set",
+     "MMR solves the problem of standard similarity search returning many documents that repeat the same information"
+    ],
+    "FP": [
+     "MMR gives you multiple redundant results instead of diverse perspectives"
+    ],
+    "FN": [
+     "MMR picks results that are different from the ones already picked",
+     "MMR prevents getting near-duplicate documents",
+     "Example: two documents both saying glaciers are melting"
+    ]
+   }
+  },
+  {
+   "id": "u3",
+   "set": "golden",
+   "type": "fact",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "You bind the tool to the LLM by creating a new LLM-with-tools instance (e.g., assigning it to a variable).",
+      "supported": true,
+      "reason": "The context states: 'you need to store this result in a new variable... I'm going to give this a variable name, LL with tools... This LLM with Tools is just an LLM but it also has a tool.'"
+     },
+     {
+      "claim": "This instance includes your custom tool, such as a multiplication tool.",
+      "supported": true,
+      "reason": "The context mentions: 'it also has a tool. Multiply tool.' and 'Suppose you have given access to multiplication tools.'"
+     },
+     {
+      "claim": "The 'tool binding' step connects the LLM with the tool.",
+      "supported": true,
+      "reason": "The context states: 'that was tool binding. A process where you connect your LLM with a given tool.'"
+     },
+     {
+      "claim": "When the LLM decides it needs that functionality during a conversation, it can generate the tool name and arguments.",
+      "supported": true,
+      "reason": "The context states: 'LL decides during a conversation... that it needs to use a specific tool and generates a structured output with the name of the tool and the arguments to call it with.'"
+     },
+     {
+      "claim": "You can then execute the tool yourself.",
+      "supported": true,
+      "reason": "The context states: 'LLM itself would never call that tool... you would like to keep this control with yourself... I can send that input as it is to that tool and bring the result' and 'tool execution is not done by LL.M.'"
+     },
+     {
+      "claim": "Only certain LLMs support this binding capability.",
+      "supported": true,
+      "reason": "The context states: 'not every LLM has the capability to bind a tool with it. There are only a few LL.M.s that have this capability.'"
+     },
+     {
+      "claim": "You’ll see a list of those LLMs later in the course.",
+      "supported": true,
+      "reason": "The context states: 'After some time I will show you a list in which you will get the name of all those LLMs where you can do tool binding'"
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.7366046706835429,
+    "noncommittal": false,
+    "questions": [
+     "How do I bind a custom tool to an LLM so that it can be used during a conversation?",
+     "What is the process for connecting a tool to an LLM instance to allow the model to generate tool calls?",
+     "Can you explain the steps required to make an LLM aware of and able to use a specific custom tool?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6578233808279037,
+    "f1": 0.6,
+    "similarity": 0.831293523311615,
+    "TP": [
+     "Bind the tool to the LLM by creating a new instance (e.g., assigning it to a variable).",
+     "The LLM can decide to call the tool when needed.",
+     "Only certain LLMs support this binding capability."
+    ],
+    "FP": [
+     "Such as a multiplication tool.",
+     "You can then execute the tool yourself.",
+     "You’ll see a list of those later in the course."
+    ],
+    "FN": [
+     "Call llm.bind_tools([your_tool])."
+    ]
+   }
+  },
+  {
+   "id": "u4",
+   "set": "golden",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 0.7777777777777778,
+    "claims": [
+     {
+      "claim": "RAG is used to answer questions over your own documents without training a model.",
+      "supported": true,
+      "reason": "The context states RAG is a solution where 'you don't have to train the model' and you 'bring your company documents... and put them in a vector store' to answer questions."
+     },
+     {
+      "claim": "In RAG, you put documents in a vector store.",
+      "supported": true,
+      "reason": "The context explicitly says: 'You simply bring your company documents etc. as it is and put them in a vector store.'"
+     },
+     {
+      "claim": "RAG lets the LLM retrieve relevant context.",
+      "supported": true,
+      "reason": "The context describes RAG as showing private data to the LLM and grounding the response against the provided context, implying retrieval of relevant context."
+     },
+     {
+      "claim": "RAG is cheaper than fine-tuning.",
+      "supported": true,
+      "reason": "The context explicitly states: 'RAG is a cheaper solution than fine tuning'."
+     },
+     {
+      "claim": "RAG is less complex than fine-tuning.",
+      "supported": true,
+      "reason": "The context explicitly states: 'it's also a little less complex in comparison to fine tune'."
+     },
+     {
+      "claim": "Fine-tuning involves modifying the model's internal weights.",
+      "supported": false,
+      "reason": "The context mentions 'providing proper training to your model' but does not explicitly state that this involves modifying 'internal weights'. This is outside knowledge."
+     },
+     {
+      "claim": "Fine-tuning requires labeled training data.",
+      "supported": true,
+      "reason": "The context states: 'You don't have to bring a data set. Proper where you are asking for the labeled data' in contrast to RAG, implying fine-tuning requires it."
+     },
+     {
+      "claim": "Fine-tuning is used to change the model's behavior more fundamentally.",
+      "supported": false,
+      "reason": "The context describes fine-tuning as 'providing proper training' but does not explicitly characterize it as changing behavior 'more fundamentally' compared to RAG. It only notes RAG is cheaper/simpler."
+     },
+     {
+      "claim": "Fine-tuning is more involved than RAG.",
+      "supported": true,
+      "reason": "The context states RAG is 'less complex' and 'cheaper' than fine-tuning, which directly implies fine-tuning is more complex/involved."
+     }
+    ],
+    "label": "partly supported"
+   },
+   "relevancy": {
+    "score": 0.5552077690760294,
+    "noncommittal": false,
+    "questions": [
+     "When should I use Retrieval-Augmented Generation (RAG) instead of fine-tuning a model?",
+     "What are the key differences between using RAG and fine-tuning for customizing an LLM?",
+     "Is it better to use RAG or fine-tuning if I want to answer questions based on my own documents without extensive training?"
+    ]
+   },
+   "correctness": {
+    "score": 0.627199951755373,
+    "f1": 0.631578947368421,
+    "similarity": 0.6140629649162292,
+    "TP": [
+     "RAG is used to answer questions over specific documents/data without training a model",
+     "RAG involves retrieving relevant context (from a vector store/external data) for the LLM",
+     "RAG is cheaper and less complex than fine-tuning",
+     "Fine-tuning involves modifying the model's internal weights",
+     "Fine-tuning requires a training dataset",
+     "Fine-tuning is more involved than RAG"
+    ],
+    "FP": [
+     "RAG specifically uses a vector store (Reference only mentions 'retrieves relevant external data')",
+     "Fine-tuning is used to change behavior 'more fundamentally' (Reference does not specify the degree of behavioral change, only that it retrains on domain-specific data)"
+    ],
+    "FN": [
+     "Fine-tuning is costly",
+     "Fine-tuning needs AI expertise",
+     "Fine-tuning must be redone whenever the data changes",
+     "RAG suits private knowledge",
+     "RAG suits frequently changing knowledge"
+    ]
+   }
+  },
+  {
+   "id": "u5",
+   "set": "golden",
+   "type": "multi-video",
+   "language": "ur",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Output parsers are classes in LangChain that convert raw LLM text into structured formats like JSON, CSV, and Pydantic models.",
+      "supported": true,
+      "reason": "Video 6 @ 4:04-5:04 states: 'output parcels [parsers] in language help convert raw llm responses... into structured formats like JSON, csv, Pydantic models' and 'output parcels are classes written in LangChain'."
+     },
+     {
+      "claim": "Output parsers work with both structured-output and non-structured-output models.",
+      "supported": true,
+      "reason": "Video 6 @ 4:04-5:04 states: 'You can make output parcels work with both CAN models... and you can also use them with CANT models'."
+     },
+     {
+      "claim": "Structured Output Parser is a specific output parser that extracts structured JSON data based on pre-defined field schemas.",
+      "supported": true,
+      "reason": "Video 6 @ 32:51-33:50 states: 'Structured Output Parser is an output parser... that helps extract structured JSON data from JSON responses based on pre-defined field schemas.'"
+     },
+     {
+      "claim": "Structured Output Parser enforces the schema.",
+      "supported": true,
+      "reason": "Video 6 @ 32:51-33:50 states: 'here you have the option to enforce the schema. This is the biggest benefit of using Structured Output Parser.' and Video 6 @ 40:23-41:20 states 'we're able to enforce a schema'."
+     },
+     {
+      "claim": "Structured Output Parser does not perform data validation.",
+      "supported": true,
+      "reason": "Video 6 @ 40:23-41:20 states: 'The biggest disadvantage of a structured output parser is that you can't perform data validation.'"
+     },
+     {
+      "claim": "The difference is that output parsers are for generic conversion, while Structured Output Parser is specialized for schema enforcement.",
+      "supported": true,
+      "reason": "This is a direct inference from the previous claims: Video 6 @ 4:04 defines output parsers as general converters, and Video 6 @ 32:51-33:50 and 40:23-41:20 define Structured Output Parser's specific role in schema enforcement and its limitation regarding validation."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.8204644918441772,
+    "noncommittal": false,
+    "questions": [
+     "LangChain mein Output Parsers aur Structured Output Parser mein kya farq hai?",
+     "Structured Output Parser kaise kaam karta hai aur ye generic Output Parsers se alag kyun hai?",
+     "Output parsers raw LLM text ko structured formats mein kaise convert karte hain aur Structured Output Parser ka role kya hai?"
+    ]
+   },
+   "correctness": {
+    "score": 0.47179893336512824,
+    "f1": 0.36363636363636365,
+    "similarity": 0.7962866425514221,
+    "TP": [
+     "Output parsers raw LLM text ko structured formats (jaise JSON, Pydantic) mein convert karte hain",
+     "Output parsers non-structured-output models ke saath bhi kaam karte hain"
+    ],
+    "FP": [
+     "Output parsers CSV format mein bhi convert karte hain",
+     "Structured Output Parser ek specific output parser hai jo pre-defined field schema ke saath JSON response ko extract karta hai",
+     "Structured Output Parser schema ko enforce karta hai",
+     "Structured Output Parser data validation nahi karta",
+     "Output parsers generic conversion ke liye hain, jabke Structured Output Parser schema enforcement ke liye specialized hai"
+    ],
+    "FN": [
+     "with_structured_output sirf un models ke saath kaam karta hai jo khud structured output support karte hain",
+     "Jaise GPT"
+    ]
+   }
+  },
+  {
+   "id": "u6",
+   "set": "golden",
+   "type": "partial",
+   "language": "en",
+   "behaviour": {
+    "pass": false,
+    "reason": "refused outright instead of pointing to the passing mentions",
+    "by": "code"
+   }
+  },
+  {
+   "id": "u7",
+   "set": "golden",
+   "type": "not-in-playlist",
+   "language": "en",
+   "behaviour": {
+    "pass": true,
+    "reason": "system answered 'not covered'",
+    "by": "code"
+   }
+  },
+  {
+   "id": "p1",
+   "set": "golden",
+   "type": "fact",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "RunnablePassthrough is a special runnable primitive.",
+      "supported": true,
+      "reason": "The context explicitly states, 'This is a special runnable primitive' and identifies it as 'Runnable Pass Through'."
+     },
+     {
+      "claim": "RunnablePassthrough returns exactly the same input it receives.",
+      "supported": true,
+      "reason": "The context states, 'whatever input you give it, it gives you the same output in return' and 'you will get the same dictionary back as it is'."
+     },
+     {
+      "claim": "RunnablePassthrough performs no processing on the input.",
+      "supported": true,
+      "reason": "The context explicitly says, 'No processing is done on it' and 'it does not change the input at all'."
+     },
+     {
+      "claim": "RunnablePassthrough can be used in scenarios where you need to forward data unchanged within a chain.",
+      "supported": true,
+      "reason": "The context mentions it is 'useful in certain scenarios' and shows an example of using it in a 'final chain' to pass data through."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.7788776556650797,
+    "noncommittal": false,
+    "questions": [
+     "What is RunnablePassthrough and what does it do?",
+     "How does RunnablePassthrough handle the input it receives?",
+     "In what scenarios would you use RunnablePassthrough within a chain?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6553301215171814,
+    "f1": 0.6666666666666666,
+    "similarity": 0.6213204860687256,
+    "TP": [
+     "RunnablePassthrough returns its input unchanged",
+     "It is useful for forwarding data unchanged within a chain"
+    ],
+    "FP": [
+     "RunnablePassthrough is a special runnable primitive"
+    ],
+    "FN": [
+     "It is useful inside a RunnableParallel to keep the original output flowing alongside another branch that processes it"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "set": "golden",
+   "type": "explanation",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Load() performs eager loading.",
+      "supported": true,
+      "reason": "The context explicitly states, 'So what does the load function do? This performs Eager Loading of the document.'"
+     },
+     {
+      "claim": "Load() reads the entire source (e.g., a 500-page PDF) and creates all document objects at once.",
+      "supported": true,
+      "reason": "The context states, 'It will load those 500 pages into memory simultaneously. It will create 500 documents and load them all into memory at once.'"
+     },
+     {
+      "claim": "Load() keeps all documents in memory as a list.",
+      "supported": true,
+      "reason": "The context states, '...give you a list of documents to flip through' and contrasts this with lazy loading which uses a generator."
+     },
+     {
+      "claim": "Lazy_load() returns a generator that yields one Document at a time.",
+      "supported": true,
+      "reason": "The context states, '...gives you a generator... with its help you load only one document in the memory at a time.'"
+     },
+     {
+      "claim": "Lazy_load() loads each piece only when needed.",
+      "supported": true,
+      "reason": "The context states, 'Documents are not all loaded at once. They are fetched one at a time as needed.'"
+     },
+     {
+      "claim": "Lazy_load() frees the document from memory after processing.",
+      "supported": true,
+      "reason": "The context states, '...then it gets removed from the memory. Then the second document is loaded.'"
+     },
+     {
+      "claim": "Lazy_load() uses far less memory.",
+      "supported": true,
+      "reason": "The context states, 'Or you might want stream processing without using a lot of memory.' and contrasts it with loading 500 pages simultaneously."
+     },
+     {
+      "claim": "Lazy_load() is suited for large numbers of files.",
+      "supported": true,
+      "reason": "The context states, 'So you should use this when you are working with a large number of documents or a large number of files.'"
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.8154288729031881,
+    "noncommittal": false,
+    "questions": [
+     "What is the difference between Load() and Lazy_load() in terms of memory usage?",
+     "How does Lazy_load() handle large files compared to Load()?",
+     "Why should I use Lazy_load() instead of Load() when processing a large number of documents?"
+    ]
+   },
+   "correctness": {
+    "score": 0.8485555201768875,
+    "f1": 0.8333333333333334,
+    "similarity": 0.89422208070755,
+    "TP": [
+     "load() loads every document into memory at once",
+     "load() returns a list",
+     "lazy_load() returns a generator",
+     "lazy_load() loads one document at a time",
+     "lazy_load() is better for many or large files"
+    ],
+    "FP": [
+     "load() reads the entire source (e.g., a 500-page PDF)",
+     "lazy_load() frees each document after processing"
+    ],
+    "FN": []
+   }
+  },
+  {
+   "id": "p3",
+   "set": "golden",
+   "type": "tricky-wording",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "A vector database is essentially a vector store with additional database-like features.",
+      "supported": true,
+      "reason": "The context explicitly states: 'a vector database is effectively a vector store with extra database features.'"
+     },
+     {
+      "claim": "Vector databases include features such as distributed architecture, durability, and authentication.",
+      "supported": true,
+      "reason": "The context lists 'distributed architecture', 'durability and persistence', and 'authentication and authorization' as features of vector databases."
+     },
+     {
+      "claim": "A vector store is a lightweight library focused mainly on storing vectors and similarity search.",
+      "supported": true,
+      "reason": "The context states: 'Vector Store tip typically refers to a lightweight library and service that focuses on storing vectors and performing similarity searches.'"
+     },
+     {
+      "claim": "A vector store may lack traditional database features.",
+      "supported": true,
+      "reason": "The context notes that vector stores 'May Not Include Traditional Database Features Like Transactions, Rich Query Language...'"
+     },
+     {
+      "claim": "Every vector database qualifies as a vector store.",
+      "supported": true,
+      "reason": "The context explicitly states: 'Every vector database is a vector store.'"
+     },
+     {
+      "claim": "Not every vector store qualifies as a vector database.",
+      "supported": true,
+      "reason": "The context explicitly states: 'the reverse is not true. Not every vector store is a vector database.'"
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.9499475757280985,
+    "noncommittal": false,
+    "questions": [
+     "Is a vector database the same thing as a vector store?",
+     "What is the difference between a vector database and a vector store?",
+     "Can every vector store be considered a vector database?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6530909197671073,
+    "f1": 0.5714285714285714,
+    "similarity": 0.8980779647827148,
+    "TP": [
+     "A vector store stores vectors and does similarity search",
+     "A vector database is a vector store plus database features",
+     "Every vector database is a vector store",
+     "Not every vector store is a database"
+    ],
+    "FP": [
+     "A vector store is a lighter-weight library",
+     "Vector database features include durability",
+     "Vector database features include authentication"
+    ],
+    "FN": [
+     "Vector database features include backups",
+     "Vector database features include concurrency",
+     "Vector database features include security"
+    ]
+   }
+  },
+  {
+   "id": "p4",
+   "set": "golden",
+   "type": "explanation",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "ReAct is a design pattern for AI agents.",
+      "supported": true,
+      "reason": "The context states, 'React is a These patterns are used in AI agents' and later 'React is a design pattern.'"
+     },
+     {
+      "claim": "ReAct stands for Reasoning Plus Acting.",
+      "supported": true,
+      "reason": "The context explicitly states, 'Stands for Reasoning Plus Acting.'"
+     },
+     {
+      "claim": "The 'Re' in ReAct comes from Reasoning.",
+      "supported": true,
+      "reason": "The context states, 'RE comes from Reasoning'."
+     },
+     {
+      "claim": "The 'Act' in ReAct comes from Acting.",
+      "supported": true,
+      "reason": "The context states, 'AC comes from Acting' (implying the 'Act' part, though the transcript has a typo 'AC', the meaning is clear in context of 'Reasoning Plus Acting')."
+     },
+     {
+      "claim": "ReAct allows a language model to interleave internal reasoning with external actions.",
+      "supported": true,
+      "reason": "The context states, 'It Allows a Language Model To interleave internal reasoning with external Actions'."
+     },
+     {
+      "claim": "The process in ReAct is structured and multi-step.",
+      "supported": true,
+      "reason": "The context describes it as a 'Structured Multistep Process' and mentions doing it in a 'structured manner'."
+     },
+     {
+      "claim": "External actions in ReAct are often performed via tools.",
+      "supported": true,
+      "reason": "The context states, 'wherever you feel that you have to perform an action You can also do that action with the help of a tool.'"
+     },
+     {
+      "claim": "The agent can think about a problem and then execute actions as needed.",
+      "supported": true,
+      "reason": "The context describes applying reasoning to solve the problem step by step and performing actions when felt necessary."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6430624723434448,
+    "noncommittal": false,
+    "questions": [
+     "What is ReAct and how does it work?",
+     "Can you explain the ReAct design pattern for AI agents?",
+     "What do the letters in ReAct stand for and what is its primary function?"
+    ]
+   },
+   "correctness": {
+    "score": 0.8150881300954258,
+    "f1": 0.8235294117647058,
+    "similarity": 0.7897642850875854,
+    "TP": [
+     "ReAct combines Reasoning and Acting",
+     "The 'Re' in ReAct comes from reasoning",
+     "The 'Act' in ReAct comes from acting",
+     "It is a design pattern for AI agents",
+     "It involves interleaving internal reasoning steps with external actions",
+     "External actions are often via tools",
+     "It is a structured, multi-step process"
+    ],
+    "FP": [
+     "so the agent can think about a problem and then execute actions as needed"
+    ],
+    "FN": [
+     "the agent loops through thought, action (a tool call) and observation",
+     "the loop continues until it can give the final answer"
+    ]
+   }
+  },
+  {
+   "id": "p5",
+   "set": "golden",
+   "type": "fact",
+   "language": "en",
+   "faithfulness": {
+    "score": 0.75,
+    "claims": [
+     {
+      "claim": "The Agent is responsible for reasoning, thinking, and planning.",
+      "supported": true,
+      "reason": "Context [27:56-28:54] states the Agent is the 'main guy who... All the planning and solving of problems' and [29:34-30:34] says 'The agent's job is to think, plan'."
+     },
+     {
+      "claim": "The Agent breaks down problems.",
+      "supported": true,
+      "reason": "Context [27:56-28:54] explicitly states the Agent does 'Breaking down and deciding who will do what when'."
+     },
+     {
+      "claim": "The Agent decides which tool to use.",
+      "supported": true,
+      "reason": "Context [27:56-28:54] states the Agent decides 'when I have to use a tool'."
+     },
+     {
+      "claim": "The Agent Executor runs the ReAct loop.",
+      "supported": true,
+      "reason": "Context [43:14-44:13] states 'Agent Executor... Who orchestrates this? ... in this loop. takes the responsibility of running it' in the context of the ReAct pattern."
+     },
+     {
+      "claim": "The Agent Executor orchestrates each step.",
+      "supported": true,
+      "reason": "Context [53:39-54:28] states the Agent Executor's primary job is to 'Orchestrate runs the entire loop'."
+     },
+     {
+      "claim": "The Agent Executor sends the user query to the tools.",
+      "supported": false,
+      "reason": "Context [44:03-45:03] states the Agent Executor sends the user's query to the *Agent*, not directly to the tools. The Agent then decides on actions."
+     },
+     {
+      "claim": "The Agent Executor sends the thought-trace to the tools.",
+      "supported": false,
+      "reason": "Context [44:03-45:03] states the Agent Executor sends the thought trace to the *Agent*, not directly to the tools."
+     },
+     {
+      "claim": "The Agent Executor executes the actions.",
+      "supported": true,
+      "reason": "Context [53:39-54:28] states the Agent Executor 'executes the tool in seconds' and [27:56-28:54] describes it as the guy who 'executes any step'."
+     }
+    ],
+    "label": "partly supported"
+   },
+   "relevancy": {
+    "score": 0.9201682209968567,
+    "noncommittal": false,
+    "questions": [
+     "What is the difference between an Agent and an Agent Executor?",
+     "How do the roles of the Agent and the Agent Executor differ in a system?",
+     "Can you explain the specific responsibilities of the Agent versus the Agent Executor?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7291876545974186,
+    "f1": 0.7142857142857143,
+    "similarity": 0.7738934755325317,
+    "TP": [
+     "Agent decides which tool to use",
+     "Agent performs reasoning/thinking",
+     "AgentExecutor executes the actions/tools",
+     "AgentExecutor runs the loop (ReAct loop)",
+     "AgentExecutor orchestrates the steps"
+    ],
+    "FP": [
+     "Agent plans and breaks a problem down",
+     "AgentExecutor sends the user query and the thought-trace to the tools"
+    ],
+    "FN": [
+     "AgentExecutor feeds the observation back to the agent",
+     "AgentExecutor repeats until a final answer"
+    ]
+   }
+  },
+  {
+   "id": "p6",
+   "set": "golden",
+   "type": "explanation",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "MessagePlaceholder in LangChain is a special placeholder placed inside a chat-prompt template.",
+      "supported": true,
+      "reason": "The context states: 'A Message Place Holder in LangChain is a special place Holder used inside a chat prep template'."
+     },
+     {
+      "claim": "It lets you dynamically insert a list of past messages (the chat history) at runtime.",
+      "supported": true,
+      "reason": "The context states it is used 'to dynamically insert Chat history and a list of messages at run Time'."
+     },
+     {
+      "claim": "This allows the LLM to receive the full conversation context.",
+      "supported": true,
+      "reason": "The context explains that with the chat history included, the 'LLM automatically Will be able to understand the entire context'."
+     },
+     {
+      "claim": "It is used to retrieve and store the chat history within the prompt.",
+      "supported": true,
+      "reason": "The context explicitly states: 'Generally you use it to Retrieve and store the chat history.'"
+     },
+     {
+      "claim": "It makes it easy to include all previous messages when generating a response.",
+      "supported": true,
+      "reason": "The context mentions 'This makes the whole job very easy' and describes inserting 'all the messages' so the LLM has the history."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6604129870732626,
+    "noncommittal": false,
+    "questions": [
+     "What is the purpose of MessagePlaceholder in LangChain?",
+     "How does MessagePlaceholder help with managing chat history in LangChain prompts?",
+     "What role does MessagePlaceholder play when generating responses in a LangChain chat application?"
+    ]
+   },
+   "correctness": {
+    "score": 0.5216165035963058,
+    "f1": 0.5,
+    "similarity": 0.5864660143852234,
+    "TP": [
+     "It is a placeholder inside a chat prompt template",
+     "It is used to insert a list of messages at runtime",
+     "The messages inserted are chat history"
+    ],
+    "FP": [
+     "It is called MessagePlaceholder",
+     "It is specifically in LangChain",
+     "It lets the LLM receive the full conversation context",
+     "It is used to retrieve and store the chat history within the prompt",
+     "It makes it easy to include all previous messages when generating a response"
+    ],
+    "FN": [
+     "It is a slot inside a ChatPromptTemplate"
+    ]
+   }
+  },
+  {
+   "id": "p7",
+   "set": "golden",
+   "type": "tricky-wording",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Use LangChain’s DirectoryLoader to load multiple documents from a single directory.",
+      "supported": true,
+      "reason": "The context states: 'The answer to this question is Directly Loader... it is a document loader that helps you load multiple documents from within a single directory.'"
+     },
+     {
+      "claim": "You must specify the path of the directory in the DirectoryLoader.",
+      "supported": true,
+      "reason": "The context states: 'First of all you will tell the path of your directory.'"
+     },
+     {
+      "claim": "You must provide a glob pattern to specify which files to load.",
+      "supported": true,
+      "reason": "The context states: 'Second I have to tell which files I want to load... For this there is a parameter by speaking the globe [glob].'"
+     },
+     {
+      "claim": "The glob pattern `*.pdf` matches all PDF files in the folder.",
+      "supported": true,
+      "reason": "The context states: 'the pattern I am giving here is astick dot pdf [*.pdf], which means that load all the PDF files actually present inside the books folder'."
+     },
+     {
+      "claim": "You must specify the loader class, such as PyPDFLoader, for PDF files.",
+      "supported": true,
+      "reason": "The context states: 'Thirdly, you have to tell which class your loader is... since all the files are PDF files the loader class we will use is Pi PDF Loader [PyPDFLoader].'"
+     },
+     {
+      "claim": "You call `loader.load()` to execute the loading process.",
+      "supported": true,
+      "reason": "The context states: 'We'll call loader.load and whatever comes back from there, we'll store it in docs'."
+     },
+     {
+      "claim": "The loading process reads each page of each PDF.",
+      "supported": true,
+      "reason": "The context states: 'You are bringing every page of all the PDFs into one document format.'"
+     },
+     {
+      "claim": "The result is returned as separate document objects.",
+      "supported": true,
+      "reason": "The context states: 'in total I have received 1186 documents' and explains that the page counts sum to this number, implying each page is a distinct document object."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.721143384774526,
+    "noncommittal": false,
+    "questions": [
+     "How can I use LangChain's DirectoryLoader to load all PDF files from a specific folder?",
+     "What is the process for loading multiple PDFs at once using LangChain and PyPDFLoader?",
+     "How do I configure DirectoryLoader to read every PDF in a directory and return them as document objects?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6938772350549698,
+    "f1": 0.6666666666666666,
+    "similarity": 0.7755089402198792,
+    "TP": [
+     "Use DirectoryLoader",
+     "Use a glob pattern such as '*.pdf'",
+     "Use PyPDFLoader as the loader class"
+    ],
+    "FP": [
+     "Point it to the folder path",
+     "Call loader.load() to load every PDF in the directory at once",
+     "This will read each page of each PDF and return them as separate document objects"
+    ],
+    "FN": []
+   }
+  },
+  {
+   "id": "p8",
+   "set": "golden",
+   "type": "tricky-wording",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "PyPDFLoader (Pi PDF Loader) works best with simple textual PDFs.",
+      "supported": true,
+      "reason": "The context states, 'If you have very simple textual PDF files, you can use Pi PDF Loader' and 'Pi PDF Loader is what you should use when you have a PDF that contains mostly textual data'."
+     },
+     {
+      "claim": "PyPDFLoader does not handle scanned-image PDFs well.",
+      "supported": true,
+      "reason": "The context explicitly states, 'this particular document loader is not that great with scanned PDFs' and 'if you have a PDF of scanned images, Pi PDF Loader will not work as well'."
+     },
+     {
+      "claim": "You need a different loader such as the Unstructured PDF Loader for scanned PDFs.",
+      "supported": true,
+      "reason": "The context states, 'If you want to work with PDFs containing scanned images, you have the option of using the Unstructured PDF Loader or the Amazon Text PDF Loader.'"
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.8548840284347534,
+    "noncommittal": false,
+    "questions": [
+     "Does PyPDFLoader work well with scanned-image PDFs?",
+     "Can I use PyPDFLoader to process PDFs that are primarily images?",
+     "Is PyPDFLoader suitable for handling scanned PDF documents?"
+    ]
+   },
+   "correctness": {
+    "score": 0.623783792768206,
+    "f1": 0.5714285714285714,
+    "similarity": 0.7808494567871094,
+    "TP": [
+     "PyPDFLoader does not handle scanned-image PDFs well",
+     "Unstructured PDF Loader is suitable for scanned PDFs"
+    ],
+    "FP": [
+     "PyPDFLoader works best with simple textual PDFs"
+    ],
+    "FN": [
+     "Amazon Textract PDF loader is suitable for scanned PDFs",
+     "PDFPlumberLoader is for tables"
+    ]
+   }
+  },
+  {
+   "id": "p9",
+   "set": "golden",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Embedding models convert text into numeric vectors (sets of numbers).",
+      "supported": true,
+      "reason": "The context states: 'Embeddings are nothing But vectors are sets of numbers' and 'convert a text to a vector'."
+     },
+     {
+      "claim": "These vectors capture the meaning or context of the text.",
+      "supported": true,
+      "reason": "The context states: 'these numbers Kind of representing this text or contextualize this text' and 'inside that vector context of a particular text'."
+     },
+     {
+      "claim": "These vectors can be stored in a vector database.",
+      "supported": true,
+      "reason": "The context states: 'We need a database... We will talk about vector databases further' in the context of storing embeddings."
+     },
+     {
+      "claim": "Vectors are compared with other vectors to compute similarity scores.",
+      "supported": true,
+      "reason": "The context mentions 'calculate this similarity score' and 'generate a score based on similarities' between documents."
+     },
+     {
+      "claim": "This enables tasks such as semantic or symmetric search.",
+      "supported": true,
+      "reason": "The context explicitly mentions 'Semantic Search' and 'symmetric search' (likely a transcription error for semantic, but the term is present) as uses."
+     },
+     {
+      "claim": "This enables tasks such as document similarity.",
+      "supported": true,
+      "reason": "The context describes creating a 'similarity application' to find 'which documents are most more similar'."
+     },
+     {
+      "claim": "This enables tasks such as retrieval-augmented generation (RAG).",
+      "supported": true,
+      "reason": "The context states: 'with their help you can become RAG based You can make applications'."
+     },
+     {
+      "claim": "They are used to generate embeddings for documents or queries.",
+      "supported": true,
+      "reason": "The context shows generating embeddings for 'any document' and mentions embedding a 'new question' (query) on the go."
+     },
+     {
+      "claim": "They power similarity applications.",
+      "supported": true,
+      "reason": "The context explicitly mentions creating a 'similarity application'."
+     },
+     {
+      "claim": "They power semantic search.",
+      "supported": true,
+      "reason": "The context states: 'Embedding Tech helps... I have discussed this topic in the last two videos... Semantic Search'."
+     },
+     {
+      "claim": "They power later chatbot or RAG-based systems.",
+      "supported": true,
+      "reason": "The context links embedding models to RAG applications and mentions chatbots in the broader context of model types, though the direct link for chatbots is slightly weaker, the RAG link is strong and 'later' is supported by the lecture flow."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6117055416107178,
+    "noncommittal": false,
+    "questions": [
+     "What are embedding models and how do they function in text processing?",
+     "How do embedding models enable semantic search and retrieval-augmented generation?",
+     "What is the role of embedding models in converting text for vector databases?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7308701443321565,
+    "f1": 0.7058823529411765,
+    "similarity": 0.8058335185050964,
+    "TP": [
+     "Embedding models convert text into numeric vectors",
+     "Vectors capture the meaning or context of the text",
+     "Vectors are compared to compute similarity",
+     "Used for semantic search",
+     "Used for retrieval-augmented generation (RAG)",
+     "Used to generate embeddings for documents or queries"
+    ],
+    "FP": [
+     "Vectors can be stored in a vector database",
+     "Enables symmetric search",
+     "Enables document similarity",
+     "Powers chatbot systems"
+    ],
+    "FN": [
+     "Documents and queries are embedded and compared for semantic search"
+    ]
+   }
+  },
+  {
+   "id": "p10",
+   "set": "golden",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "LCEL stands for LangChain Expression Language.",
+      "supported": true,
+      "reason": "Video 9 @ 51:49-52:47 explicitly states: 'This is what is called LCEL in LangChain. LangChain Expression Language'."
+     },
+     {
+      "claim": "LCEL is a declarative way to define chains of runnables in LangChain.",
+      "supported": true,
+      "reason": "Video 9 @ 51:49-52:47 states: 'This is a declarative way of defining chains' and mentions 'runnable sequences'. Video 7 @ 10:43-11:41 also calls it a 'declarative syntax' for forming a chain."
+     },
+     {
+      "claim": "The pipe operator is used to connect components sequentially.",
+      "supported": true,
+      "reason": "Video 9 @ 51:49-52:47 states: 'you can use this pipe operator to create sequential lines'. Video 7 @ 10:43-11:41 shows connecting components using the pipe operator."
+     },
+     {
+      "claim": "The output of one step automatically becomes the input of the next step when using the pipe operator.",
+      "supported": true,
+      "reason": "Video 7 @ 5:13-6:12 explains the pipeline mechanism: 'the output of the first step automatically serves as input for the second step'. Video 7 @ 10:43-11:41 links this pipeline formation to the pipe operator syntax."
+     },
+     {
+      "claim": "The pipe operator creates a readable pipeline like 'prompt | model | parser'.",
+      "supported": true,
+      "reason": "Video 7 @ 10:43-11:41 describes the syntax: 'chain is equal to promt... Pipe operator... connected our model to it. Then we connected our parser to the model.' It also describes the visual pipeline: 'It starts with the promt, then comes the model'."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.8810451030731201,
+    "noncommittal": false,
+    "questions": [
+     "What does LCEL stand for and how does the pipe operator work in LangChain?",
+     "Can you explain the purpose of LCEL and the role of the pipe operator in defining chains?",
+     "How does LCEL use the pipe operator to connect components in a pipeline?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6989681720733643,
+    "f1": 0.6666666666666666,
+    "similarity": 0.795872688293457,
+    "TP": [
+     "LCEL stands for LangChain Expression Language",
+     "LCEL is a declarative way to connect runnables",
+     "The pipe operator is used to connect components sequentially"
+    ],
+    "FP": [
+     "The output of one step automatically becomes the input of the next",
+     "Creating a readable pipeline like 'prompt | model | parser'"
+    ],
+    "FN": [
+     "A | b | c replaces RunnableSequence(a, b, c)"
+    ]
+   }
+  },
+  {
+   "id": "p11",
+   "set": "golden",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Use a JSON output parser to force the model to return JSON instead of plain text.",
+      "supported": true,
+      "reason": "Video 6 @ 21:41 states: 'It forces an LLM to send its output in JSON format... This is the quickest possible way to get JSON output from your LLM.' and mentions using the 'JSON output parser'."
+     },
+     {
+      "claim": "Create a prompt that asks for JSON.",
+      "supported": true,
+      "reason": "Video 6 @ 21:41 mentions: 'I will write the promt with the help of the promtem template' in the context of setting up the JSON output parser, implying the prompt is part of the process to request the specific format."
+     },
+     {
+      "claim": "Call the model with the JSONOutputParser so the LLM’s response is parsed into a JSON object.",
+      "supported": true,
+      "reason": "Video 6 @ 21:41 describes the code flow: 'I will call the model. And this time the parser I will use will be the JSON output parser.' The context implies this parser handles the output format."
+     },
+     {
+      "claim": "This works because structured-output models can be instructed to produce JSON.",
+      "supported": true,
+      "reason": "Video 6 @ 2:01 states: 'LLMs which support structured output by default... if you tell them that you want structured output then they will give you structured output.' and 'you can force your LLM to give you a JSON in response.'"
+     },
+     {
+      "claim": "Allowing you to easily send the result to databases or APIs.",
+      "supported": true,
+      "reason": "Video 6 @ 2:01 states: 'Now that you have the JSON, you can send it very easily. To a database and API'."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6605915625890096,
+    "noncommittal": false,
+    "questions": [
+     "How can I ensure that an LLM returns its response in JSON format instead of plain text?",
+     "What is the method for using a JSON output parser to force structured JSON responses from a model?",
+     "How do I configure a prompt and parser to make an LLM output valid JSON for database or API integration?"
+    ]
+   },
+   "correctness": {
+    "score": 0.594007673588666,
+    "f1": 0.5454545454545454,
+    "similarity": 0.7396670579910278,
+    "TP": [
+     "Use a JSON output parser to force the model to return JSON instead of plain text",
+     "Create a prompt that asks for JSON",
+     "Call the model with the JSONOutputParser so the LLM’s response is parsed into a JSON object"
+    ],
+    "FP": [
+     "This works because structured‑output models can be instructed to produce JSON",
+     "allowing you to easily send the result to databases or APIs"
+    ],
+    "FN": [
+     "Use with_structured_output with a JSON schema (for models that support it)",
+     "or a JsonOutputParser with any model",
+     "adding its format instructions to the prompt"
+    ]
+   }
+  },
+  {
+   "id": "p12",
+   "set": "golden",
+   "type": "explanation",
+   "language": "ur",
+   "faithfulness": {
+    "score": 0.14285714285714285,
+    "claims": [
+     {
+      "claim": "TypedDict ek simple typed dictionary hota hai jo sirf keys aur unke types define karta hai.",
+      "supported": false,
+      "reason": "The context mentions TypedDict as a way to create a schema and that it results in a Python dictionary, but it does not explicitly define it as 'simple' or state that it *only* defines keys and types (as opposed to Pydantic's features)."
+     },
+     {
+      "claim": "TypedDict lightweight aur seedha-sa hota hai.",
+      "supported": false,
+      "reason": "The context does not use the terms 'lightweight' or 'simple' to describe TypedDict, nor does it compare its complexity to Pydantic in these terms."
+     },
+     {
+      "claim": "TypedDict use karna chahiye jab aapko sirf basic schema chahiye aur FastAPI ya advanced validation ki zaroorat nahi.",
+      "supported": false,
+      "reason": "The context states the speaker will tell when to use which, but the provided excerpts do not contain the specific recommendation to use TypedDict when FastAPI/advanced validation is not needed."
+     },
+     {
+      "claim": "Pydantic ek full-featured data-validation library hai.",
+      "supported": false,
+      "reason": "The context mentions Pydantic is used for specifying data formats and is known to FastAPI users, but it does not explicitly label it a 'full-featured data-validation library'."
+     },
+     {
+      "claim": "Pydantic FastAPI mein mashhoor hai.",
+      "supported": true,
+      "reason": "The context states: 'Those who have ever worked with Fast APIs have probably heard of Pydantic.'"
+     },
+     {
+      "claim": "Pydantic complex nested models, optional fields aur automatic conversion ko support karta hai.",
+      "supported": false,
+      "reason": "The context shows an example with optional fields and conversion to dict, but does not explicitly state that Pydantic supports 'complex nested models' or 'automatic conversion' as a general feature description in the text provided."
+     },
+     {
+      "claim": "Pydantic ko tab chunna chahiye jab aapko strong validation, default values ya JSON-compatible objects ki zaroorat ho.",
+      "supported": false,
+      "reason": "The context does not provide the specific criteria for choosing Pydantic (strong validation, default values, JSON compatibility) in the provided excerpts."
+     }
+    ],
+    "label": "partly supported"
+   },
+   "relevancy": {
+    "score": 0.654667059580485,
+    "noncommittal": false,
+    "questions": [
+     "TypedDict aur Pydantic mein kya farq hai aur kab kaunsa use karna chahiye?",
+     "FastAPI ke liye data validation ke liye TypedDict ya Pydantic mein se kaunsa behtar hai?",
+     "Kya aap TypedDict aur Pydantic ke beech ka mukayisa kar sakte hain?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7069423139095306,
+    "f1": 0.7,
+    "similarity": 0.7277692556381226,
+    "TP": [
+     "TypedDict sirf type hints deta hai (simple typed dictionary jo keys aur types define karta hai)",
+     "TypedDict lightweight aur seedha-sa hota hai",
+     "Pydantic data validation deta hai (full-featured data-validation library)",
+     "Pydantic default values support karta hai",
+     "Pydantic type conversion support karta hai (automatic conversion)",
+     "Jab validation ya defaults chahiye to Pydantic use karein",
+     "Simple Python-only cases mein TypedDict use karein"
+    ],
+    "FP": [
+     "TypedDict ko FastAPI ya advanced validation ki zaroorat nahi hone par use karte hain (Reference mein FastAPI ka zikr nahi hai, lekin 'simple Python-only cases' se match karta hai, isliye ye FP nahi balki TP ka hissa hai, lekin 'FastAPI' ka specific mention FP hai kyunki reference mein nahi hai)",
+     "Pydantic FastAPI mein mashhoor hai (Reference mein FastAPI ka zikr nahi hai)",
+     "Pydantic complex nested models support karta hai (Reference mein sirf 'data validation' ka zikr hai, 'complex nested models' specific detail FP hai)",
+     "Pydantic optional fields support karta hai (Reference mein 'default values' hai, 'optional fields' alag concept hai, FP)",
+     "Pydantic JSON-compatible objects ki zaroorat ke liye use karein (Reference mein 'JSON-compatible' ka zikr nahi hai)"
+    ],
+    "FN": [
+     "Pydantic data validation, default values aur type conversion deta hai (Ye statement ANSWER mein covered hai, lekin reference mein ye ek single combined statement hai. ANSWER mein ye alag-alag points mein hai. Isliye FN empty hai kyunki saare core concepts cover ho gaye hain.)"
+    ]
+   }
+  },
+  {
+   "id": "p13",
+   "set": "golden",
+   "type": "fact",
+   "language": "ur",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Ollama install karne ke baad, pehla model chalane ke liye pehle `olama ls` se dekhen ke kaun-se models local system mein hain.",
+      "supported": true,
+      "reason": "The context [Bonus @ 37:53-38:51] explicitly states that to see which models are installed in the local system, one uses the command `olama ls` (or `olama list`)."
+     },
+     {
+      "claim": "Phir us model ko chalane ke liye simple command `olama run <model-ka-naam>` use karen.",
+      "supported": true,
+      "reason": "The context [Bonus @ 37:53-38:51] states that to run the model, there is a very simple command which is `olama run`."
+     },
+     {
+      "claim": "Agar CLI ya app se use karna ho, dono tarike available hain.",
+      "supported": true,
+      "reason": "The context [Bonus @ 33:12-34:31] lists various ways to use Ollama, including 'through CLI commands' and 'using their Olama App'."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6487135887145996,
+    "noncommittal": false,
+    "questions": [
+     "Ollama install karne ke baad pehla model kaise chalate hain?",
+     "Ollama mein available models dekhne aur unhe run karne ke liye kaunsi commands use karni chahiye?",
+     "Ollama se model run karne ka basic process kya hai?"
+    ]
+   },
+   "correctness": {
+    "score": 0.3279980623296329,
+    "f1": 0.2857142857142857,
+    "similarity": 0.45484939217567444,
+    "TP": [
+     "Use the command `ollama run <model>` to run a model."
+    ],
+    "FP": [
+     "Check local models using the command `olama ls` (typo in command and not mentioned in reference).",
+     "Both CLI and app methods are available for use."
+    ],
+    "FN": [
+     "Download Ollama from its website.",
+     "Use `ollama pull <model>` to download a model.",
+     "`ollama run` can automatically pull the model if it is not already downloaded."
+    ]
+   }
+  },
+  {
+   "id": "p14",
+   "set": "golden",
+   "type": "explanation",
+   "language": "ur",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "Semantic chunking is a text splitting technique that divides text based on semantic meaning rather than length or structure.",
+      "supported": true,
+      "reason": "Video 11 @ 50:06-51:06 explicitly states: 'you are not making decisions on the basis of length or structure of the text... but you are making these decisions on the basis of semantic meaning.'"
+     },
+     {
+      "claim": "The goal is for each chunk to represent a single topic or concept.",
+      "supported": true,
+      "reason": "Video 11 @ 50:06-51:06 mentions creating 'a separate chunk for agriculture, a separate chunk for IPL, a separate chunk for terrorism' to handle different topics. Video 14 @ 44:10-45:10 also states: 'it would be great if this first chunk was about a single topic.'"
+     },
+     {
+      "claim": "This method results in more accurate embeddings because the complete meaning of each chunk is captured.",
+      "supported": true,
+      "reason": "Video 11 @ 50:06-51:06 explains that mixing different topics in one paragraph leads to poor embedding quality, implying that separating them improves it. Video 11 @ 5:40-6:37 states that small chunks 'are able to capture the semantic meaning in a better way' compared to larger mixed paragraphs."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.8896932800610861,
+    "noncommittal": false,
+    "questions": [
+     "Semantic chunking kya hai?",
+     "Semantic chunking mein text ko kis basis par divide kiya jata hai?",
+     "Semantic chunking se embeddings ki accuracy kaise behtar hoti hai?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6853561401367188,
+    "f1": 0.6666666666666666,
+    "similarity": 0.741424560546875,
+    "TP": [
+     "Semantic chunking text ko semantic meaning ke hisaab se divide karti hai",
+     "Yeh technique length ya structure ki bajaye meaning par focus karti hai",
+     "Har chunk ek single topic ya concept ko represent karta hai"
+    ],
+    "FP": [
+     "Is se embeddings zyada accurate bante hain kyunki har chunk ka meaning poora capture hota hai"
+    ],
+    "FN": [
+     "Sentences ke embeddings compare karke similarity girta hai wahan naya chunk shuru hota hai",
+     "SemanticChunker abhi experimental hai"
+    ]
+   }
+  },
+  {
+   "id": "p15",
+   "set": "golden",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "You need to store each user and assistant turn in a list that represents the chat history.",
+      "supported": true,
+      "reason": "The context states, 'We will store everything in one place' and 'make a list' for the chat history, appending messages to it."
+     },
+     {
+      "claim": "You should send that whole list to the LLM each time you make a request.",
+      "supported": true,
+      "reason": "The context explicitly says, 'We will send the complete history of LLM' and 'my props should not be a single message... I will say send the chart [history]'."
+     },
+     {
+      "claim": "This is done instead of sending a single new message.",
+      "supported": true,
+      "reason": "The context contrasts the previous behavior (where the bot didn't know context) with the new method, stating 'my props should not be a single message'."
+     },
+     {
+      "claim": "You can append every new message to this list.",
+      "supported": true,
+      "reason": "The context states, 'each time when the user Types a message to us in chat history He has to go on appending'."
+     },
+     {
+      "claim": "You can use a Message Placeholder that retrieves and stores the prior messages.",
+      "supported": true,
+      "reason": "The context defines a 'Message Place Holder' as a place to 'Retrieve and store the chat history'."
+     },
+     {
+      "claim": "Using this method allows the model to receive the complete conversation context.",
+      "supported": true,
+      "reason": "The context states, 'So LLM automatically Will be able to understand the entire context' and 'he will look at the history Understand what is going on'."
+     },
+     {
+      "claim": "This allows the model to recall earlier messages.",
+      "supported": true,
+      "reason": "The context explains that without this, the bot 'doesn't even know... Which number are you talking about' and 'I don't remember the previous messages', implying that with the history, it does."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6733072996139526,
+    "noncommittal": false,
+    "questions": [
+     "How do I ensure the LLM remembers previous messages in a multi-turn conversation?",
+     "What is the correct way to maintain chat history when making requests to an LLM?",
+     "Why is my LLM forgetting earlier parts of the conversation, and how can I fix it?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7699959039688111,
+    "f1": 0.8,
+    "similarity": 0.6799836158752441,
+    "TP": [
+     "LLM calls are stateless",
+     "Keep a chat history (a list of human/AI/system messages)",
+     "Send the chat history with every call",
+     "Use a MessagesPlaceholder in the prompt"
+    ],
+    "FP": [
+     "Instead of sending a single new message",
+     "The model receives the complete conversation context and can recall earlier messages"
+    ],
+    "FN": []
+   }
+  },
+  {
+   "id": "p16",
+   "set": "golden",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "The temperature parameter controls how random or creative the model's output is.",
+      "supported": true,
+      "reason": "Video 3 @ 38:07 states it is a 'creativity parameter' and controls the 'random' nature of the output."
+     },
+     {
+      "claim": "It is referred to as the 'creativity' setting.",
+      "supported": true,
+      "reason": "Video 3 @ 38:07 explicitly says 'this is the creativity parameter'."
+     },
+     {
+      "claim": "When the value is low (around 0 to 0.3), the responses are more deterministic and predictable.",
+      "supported": true,
+      "reason": "Video 3 @ 38:07 states that values around 0 to 0.3 make responses 'More deterministic and predictable'."
+     },
+     {
+      "claim": "Higher values (e.g., 1.5) make the output much more random, varied, and creative.",
+      "supported": true,
+      "reason": "Video 3 @ 38:07 states that values around 1.5 are 'very Random and creative'."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6479877034823099,
+    "noncommittal": false,
+    "questions": [
+     "What does the temperature parameter do in a language model?",
+     "How does changing the temperature value affect the randomness of the model's output?",
+     "Can you explain the difference between low and high temperature settings?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7466640323400497,
+    "f1": 0.75,
+    "similarity": 0.736656129360199,
+    "TP": [
+     "The temperature parameter controls randomness/creativity",
+     "Low values (around 0 to 0.3) result in deterministic and predictable responses",
+     "Higher values (e.g., 1.5) make the output more random and creative"
+    ],
+    "FP": [
+     "It is the 'creativity' setting"
+    ],
+    "FN": [
+     "Low values (0-0.3) suit factual or code tasks"
+    ]
+   }
+  },
+  {
+   "id": "p17",
+   "set": "golden",
+   "type": "fact",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "A toolkit in LangChain is a collection of related tools.",
+      "supported": true,
+      "reason": "The context explicitly states: 'A toolkit is simply a collection of related tools...'"
+     },
+     {
+      "claim": "The tools in a toolkit serve a common purpose.",
+      "supported": true,
+      "reason": "The context explicitly states: '...that serve a common purpose...'"
+     },
+     {
+      "claim": "The tools are packaged together for convenience.",
+      "supported": true,
+      "reason": "The context explicitly states: '...packaged together for convenience...'"
+     },
+     {
+      "claim": "The tools are packaged together for reusability.",
+      "supported": true,
+      "reason": "The context explicitly states: '...and reusability.'"
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.9203445911407471,
+    "noncommittal": false,
+    "questions": [
+     "What is a toolkit in LangChain?",
+     "How would you define a toolkit within the LangChain framework?",
+     "What does the term 'toolkit' refer to in LangChain?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7599869221448898,
+    "f1": 0.75,
+    "similarity": 0.7899476885795593,
+    "TP": [
+     "A toolkit is a collection of related tools",
+     "It is bundled together for convenience",
+     "It is bundled together for reuse"
+    ],
+    "FP": [
+     "Tools serve a common purpose"
+    ],
+    "FN": [
+     "Example: several Google Drive tools"
+    ]
+   }
+  },
+  {
+   "id": "p18",
+   "set": "golden",
+   "type": "explanation",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "The multi-query retriever is designed to handle ambiguous user questions.",
+      "supported": true,
+      "reason": "The context states, 'The only problem is that sometimes the query sent by the user may be very ambiguous... And who solves this problem? Multi Query Retriever.'"
+     },
+     {
+      "claim": "When a single query can have several meanings, the normal similarity search may return poor results.",
+      "supported": true,
+      "reason": "The context explains that if the meaning is not clear, 'the quality of the relevant documents returned will not be good' and gives an example of a broad question with multiple interpretations."
+     },
+     {
+      "claim": "It does this by using an LLM to generate multiple alternative queries.",
+      "supported": true,
+      "reason": "The context mentions using the 'Multi Query Retriever class' with an LLM to 'generate the different versions of queries' and states the idea is 'generating multiple queries out of it'."
+     },
+     {
+      "claim": "It runs each of the generated queries through the vector store.",
+      "supported": true,
+      "reason": "The context describes the process: 'The second retriever will start searching for documents related to the second query... The third one is related to the third question...'"
+     },
+     {
+      "claim": "It merges the results from the multiple searches.",
+      "supported": true,
+      "reason": "The context explicitly states, 'you will merge all these results'."
+     },
+     {
+      "claim": "It removes duplicates from the merged results.",
+      "supported": true,
+      "reason": "The context explicitly states, 'if there are any duplicates then you will remove those duplicates'."
+     },
+     {
+      "claim": "This process improves the relevance of the retrieved documents.",
+      "supported": true,
+      "reason": "The context contrasts the poor quality of results from ambiguous queries with the multi-query approach, implying the latter solves the ambiguity problem to provide better results ('show you what the benefits are')."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6881811420122782,
+    "noncommittal": false,
+    "questions": [
+     "How does the multi-query retriever improve the relevance of retrieved documents for ambiguous questions?",
+     "What is the process used by the multi-query retriever to handle queries with multiple meanings?",
+     "Why is a multi-query retriever necessary when a single query can have several interpretations?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7821134672715114,
+    "f1": 0.7692307692307693,
+    "similarity": 0.8207615613937378,
+    "TP": [
+     "The multi-query retriever is designed to handle ambiguous user questions",
+     "when a single query can have several meanings, the normal similarity search may return poor results",
+     "It does this by using an LLM to generate multiple alternative queries",
+     "runs each of them through the vector store",
+     "merges the results"
+    ],
+    "FP": [
+     "removes duplicates",
+     "thereby improving the relevance of the retrieved documents"
+    ],
+    "FN": [
+     "Vague queries retrieve poor results"
+    ]
+   }
+  },
+  {
+   "id": "p19",
+   "set": "golden",
+   "type": "not-in-playlist",
+   "language": "en",
+   "behaviour": {
+    "pass": true,
+    "reason": "system answered 'not covered'",
+    "by": "code"
+   }
+  },
+  {
+   "id": "p20",
+   "set": "golden",
+   "type": "not-in-playlist",
+   "language": "en",
+   "behaviour": {
+    "pass": true,
+    "reason": "system answered 'not covered'",
+    "by": "code"
+   }
+  },
+  {
+   "id": "p21",
+   "set": "golden",
+   "type": "not-in-playlist",
+   "language": "en",
+   "behaviour": {
+    "pass": true,
+    "reason": "system answered 'not covered'",
+    "by": "code"
+   }
+  },
+  {
+   "id": "h1",
+   "set": "heldout",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "You send the same input to two separate chains (or models) in parallel.",
+      "supported": true,
+      "reason": "Context [Video 2 @ 29:20-30:20] states 'you will send that input to LLM One... then you are sending the same input to similar LLM Two' and [Video 7 @ 29:33-30:30] states 'This text will be passed to two models in parallel'."
+     },
+     {
+      "claim": "Each chain/model produces its own output (e.g., notes from model 1 and a quiz from model 2).",
+      "supported": true,
+      "reason": "Context [Video 7 @ 20:22-21:20] describes generating notes with one model and a quiz with a second model in parallel. [Video 7 @ 29:33-30:30] confirms 'one model will generate notes, the second will generate fc [quiz]'."
+     },
+     {
+      "claim": "You feed both results into a third model/chain that merges them into a single response for the user.",
+      "supported": true,
+      "reason": "Context [Video 2 @ 29:20-30:20] states 'you are sending it to a third LLM and you are asking it to combine both those reports and then you are showing the combined result as that output to the user'. [Video 7 @ 29:33-30:30] states 'We will send the output of both to a third model. It will combine them both'."
+     },
+     {
+      "claim": "In code, you create the two parallel chains and run them together.",
+      "supported": true,
+      "reason": "Context [Video 7 @ 27:51-28:50] describes creating a second chain and states 'by combining these two, our parallel chain is formed'. [Video 7 @ 6:52-8:11] mentions creating a parallel chain where 'we will execute two chains parallelly'."
+     },
+     {
+      "claim": "You connect the outputs of the parallel chains to a merge chain.",
+      "supported": true,
+      "reason": "Context [Video 7 @ 28:40-29:40] states 'by combining parallel chain and merge chain, you will create a final chain which you will call chain and this chain is parallel chain connected to merge chain'."
+     },
+     {
+      "claim": "The merge chain calls a model with the combined prompt.",
+      "supported": true,
+      "reason": "Context [Video 7 @ 28:40-29:40] describes the merge chain logic: 'here you will get the prom which you can send to any model... you send it here, let's say model one'."
+     },
+     {
+      "claim": "The merge chain returns the final result.",
+      "supported": true,
+      "reason": "Context [Video 7 @ 29:33-30:30] states 'It will combine them both and we will see the result' and 'let's print the result'."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.7203708092371622,
+    "noncommittal": false,
+    "questions": [
+     "How do I implement a workflow where two models process the same input in parallel and their outputs are combined by a third model?",
+     "What is the process for merging the results of two separate parallel chains into a single final response?",
+     "Can you explain how to code a system that runs two chains simultaneously and then integrates their outputs?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6951602863914826,
+    "f1": 0.7058823529411765,
+    "similarity": 0.6629940867424011,
+    "TP": [
+     "Send the same input to two separate chains in parallel",
+     "Each chain produces its own output independently",
+     "Feed both results into a third model/chain that merges them",
+     "Connect their outputs to a merge chain",
+     "The merge chain calls a model with the combined prompt",
+     "Returns the final result"
+    ],
+    "FP": [
+     "Use RunnableParallel",
+     "Give it a dict of named chains",
+     "Outputs come back as a dict",
+     "Pipe that into a merge chain (prompt | model | parser)",
+     "Example: notes from model 1 and a quiz from model 2"
+    ],
+    "FN": []
+   }
+  },
+  {
+   "id": "h2",
+   "set": "heldout",
+   "type": "multi-video",
+   "language": "en",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "You write if-else logic by using a RunnableBranch.",
+      "supported": true,
+      "reason": "The context explicitly states 'we call it runnable branch' and 'This is how you write a runnable branch' in the context of handling conditional logic."
+     },
+     {
+      "claim": "Each tuple in the RunnableBranch contains a condition and the runnable to run when that condition is true.",
+      "supported": true,
+      "reason": "The context states: 'Every tuple has two things inside it. First you write the condition and second you provide a runnable that will execute if the condition is true.'"
+     },
+     {
+      "claim": "You add a final tuple as the default (else) branch.",
+      "supported": true,
+      "reason": "The context states: 'finally when all your conditions are over then there is a default condition at the end' and 'if none of your conditions are being met, then you execute a default chain'."
+     },
+     {
+      "claim": "The branch works like an if-else-if-else chain.",
+      "supported": true,
+      "reason": "The context explicitly compares the structure to 'if else if else if' and 'essentially like an if else statement'."
+     },
+     {
+      "claim": "The first matching condition's runnable is executed.",
+      "supported": true,
+      "reason": "The context describes the flow as checking conditions sequentially ('First... if it's positive... Then I'm asking it if it's negative') and executing the corresponding chain, implying the first match triggers the action before moving to the next or default."
+     },
+     {
+      "claim": "If no condition matches, the default runnable runs.",
+      "supported": true,
+      "reason": "The context states: 'if none of your conditions are being met, then you execute a default chain' and 'If neither of the above is true, I'm executing this particular runnable'."
+     },
+     {
+      "claim": "This allows creating positive/negative checks to route the flow.",
+      "supported": true,
+      "reason": "The context provides a specific example where the condition is 'positive or negative' and different chains are executed based on this classification."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.566031813621521,
+    "noncommittal": false,
+    "questions": [
+     "How do I implement if-else logic using RunnableBranch?",
+     "What is the structure of a conditional chain using RunnableBranch and how does it handle the default case?",
+     "How can I route execution flow based on multiple predicates using RunnableBranch?"
+    ]
+   },
+   "correctness": {
+    "score": 0.6966644078493118,
+    "f1": 0.75,
+    "similarity": 0.5366576313972473,
+    "TP": [
+     "Use RunnableBranch",
+     "Pass (condition, runnable) tuples",
+     "Add a default runnable at the end (like else)",
+     "Works like an if / elif / else chain",
+     "First matching condition's runnable is executed",
+     "Otherwise the default runnable runs"
+    ],
+    "FP": [
+     "Or the conditional-chain utilities",
+     "This lets you create positive/negative checks or any other predicates and route the flow accordingly"
+    ],
+    "FN": [
+     "Video 7 branches on sentiment",
+     "Video 9 summarises a report only if it's over 500 words"
+    ]
+   }
+  },
+  {
+   "id": "h3",
+   "set": "heldout",
+   "type": "explanation",
+   "language": "ur",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "WebBaseLoader is used to fetch HTML from any static website.",
+      "supported": true,
+      "reason": "The context states it is used for static websites and uses 'Request' to make HTTP requests to the web page."
+     },
+     {
+      "claim": "The loader parses the HTML using BeautifulSoup.",
+      "supported": true,
+      "reason": "The context explicitly mentions 'Beautiful SUP' (BeautifulSoup) is used to understand the HTML structure."
+     },
+     {
+      "claim": "The text is converted into LangChain's document format.",
+      "supported": true,
+      "reason": "The context states it brings the content 'in textual format to the link chain' (LangChain) and identifies it as a 'document loader'."
+     },
+     {
+      "claim": "The purpose is to allow queries to be run on the loaded content.",
+      "supported": true,
+      "reason": "The context says 'then ask queries on it' and 'we want to perform queries on this web page'."
+     },
+     {
+      "claim": "The loader uses two Python libraries: requests and BeautifulSoup.",
+      "supported": true,
+      "reason": "The context states 'it uses two Python libraries. One of them is Request... and the second is Beautiful SUP'."
+     },
+     {
+      "claim": "The 'requests' library is used for making HTTP requests.",
+      "supported": true,
+      "reason": "The context states 'with the help of which you make HTTP request to that web page'."
+     },
+     {
+      "claim": "BeautifulSoup is used to understand HTML structure and extract text.",
+      "supported": true,
+      "reason": "The context states 'with the help of which you understand the HTML structure... and bring it in textual format'."
+     },
+     {
+      "claim": "The loader works well for static pages.",
+      "supported": true,
+      "reason": "The context states 'it works better with static pages'."
+     },
+     {
+      "claim": "Performance may be lower for JavaScript-heavy pages.",
+      "supported": true,
+      "reason": "The context states 'If your web page is very JavaScript heavy... this loader may not work that well'."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.5941020349661509,
+    "noncommittal": false,
+    "questions": [
+     "WebBaseLoader kaise kaam karta hai aur isme kaunsi libraries use hoti hain?",
+     "LangChain mein WebBaseLoader ka istemal karke static website ka text kaise extract kiya jata hai?",
+     "WebBaseLoader static aur JavaScript-heavy websites ke liye kaisa perform karta hai?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7395138502120973,
+    "f1": 0.8,
+    "similarity": 0.5580554008483887,
+    "TP": [
+     "WebBaseLoader ka istemal karte hain",
+     "Static website ka HTML fetch karte hain",
+     "BeautifulSoup se parse karte hain",
+     "requests library ka use karta hai",
+     "Static pages ke liye yeh achha kaam karta hai",
+     "JavaScript-heavy pages mein performance kam ho sakti hai"
+    ],
+    "FP": [
+     "Text ko LangChain ke document format mein convert karte hain",
+     "Taake aap us par queries chala saken"
+    ],
+    "FN": [
+     "JavaScript-heavy pages ke liye SeleniumURLLoader jaisa kuch zaroori hai"
+    ]
+   }
+  },
+  {
+   "id": "h4",
+   "set": "heldout",
+   "type": "explanation",
+   "language": "ur",
+   "faithfulness": {
+    "score": 1.0,
+    "claims": [
+     {
+      "claim": "RecursiveCharacterTextSplitter pehle paragraphs ke liye separator (\\n\\n) check karta hai.",
+      "supported": true,
+      "reason": "The context states it first tries to create chunks based on paragraphs and defines the separator for paragraphs as 'two slashes' (interpreted as \\n\\n in the answer, which aligns with the 'two slashes' description in the transcript)."
+     },
+     {
+      "claim": "Agar paragraph se chunk nahi ban paata to line-break (\\n) ya sentence separator use karta hai.",
+      "supported": true,
+      "reason": "The context states that if chunks cannot be created on the basis of paragraphs, it tries to create a chunk on the basis of sentences, and defines the separator for line change/sentences as 'one slash' (interpreted as \\n)."
+     },
+     {
+      "claim": "Phir spaces (words) use karta hai.",
+      "supported": true,
+      "reason": "The context states that if it cannot be created on sentences, it tries to create a chunk on the basis of words, and defines the separator for spaces as 'a space'."
+     },
+     {
+      "claim": "Akhir kar agar koi separator mil hi nahi raha to har character par split karta hai.",
+      "supported": true,
+      "reason": "The context states that if it cannot be created on words either, it finally does the chunking on the character level, and defines the final separator as 'nothing' (implying character-level splitting)."
+     },
+     {
+      "claim": "Is tarah ye recursively har level par try karta hai taake text be-tarteeb aur be-beech-be-beech na cut ho.",
+      "supported": true,
+      "reason": "The context explicitly states that the algorithm 'will keep trying all the time to ensure that your text does not get split abruptly midway'."
+     }
+    ],
+    "label": "supported"
+   },
+   "relevancy": {
+    "score": 0.6069567998250326,
+    "noncommittal": false,
+    "questions": [
+     "RecursiveCharacterTextSplitter text ko split karne ke liye kaunse separators ka use karta hai aur unka order kya hota hai?",
+     "Agar RecursiveCharacterTextSplitter se paragraphs se chunk nahi banta, to wo aage kya karta hai?",
+     "RecursiveCharacterTextSplitter ka recursive splitting mechanism kaise kaam karta hai?"
+    ]
+   },
+   "correctness": {
+    "score": 0.7268629119946407,
+    "f1": 0.7692307692307693,
+    "similarity": 0.5997593402862549,
+    "TP": [
+     "RecursiveCharacterTextSplitter pehle paragraphs ke liye separator (\\n\\n) check karta hai",
+     "agar paragraph se chunk nahi ban paata to line-break (\\n) use karta hai",
+     "phir spaces (words) use karta hai",
+     "akhir kar agar koi separator mil hi nahi raha to har character par split karta hai",
+     "taake text be-tarteeb aur be-beech-be-beech na cut ho"
+    ],
+    "FP": [
+     "ya sentence separator use karta hai"
+    ],
+    "FN": [
+     "chunks fit chunk_size without cutting text mid-sentence where possible",
+     "It's the most commonly used splitter"
+    ]
+   }
+  },
+  {
+   "id": "h5",
+   "set": "heldout",
+   "type": "fact",
+   "language": "en",
+   "faithfulness": {
+    "score": 0.6666666666666666,
+    "claims": [
+     {
+      "claim": "The @tool decorator turns a regular Python function into a LangChain tool.",
+      "supported": true,
+      "reason": "The context states that putting the @tool decorator on a function makes it a tool and that 'all the magic... is hidden in this decorator'."
+     },
+     {
+      "claim": "The decorator makes the function 'special' so the LLM can communicate with it.",
+      "supported": true,
+      "reason": "The context explicitly asks 'What makes this function a special function?' and answers that it allows the LLM to communicate with the function."
+     },
+     {
+      "claim": "The decorator exposes the function's name.",
+      "supported": true,
+      "reason": "The context states 'You will call the name of this function as the name of the tool'."
+     },
+     {
+      "claim": "The decorator exposes the function's description.",
+      "supported": false,
+      "reason": "The provided excerpts do not state that the @tool decorator itself exposes or generates the description. The description is mentioned in the context of tool binding (Video 17) or as a separate parameter in the constructor (Video 17), but not as a direct output of the decorator in the specific excerpts describing the decorator's function."
+     },
+     {
+      "claim": "The decorator exposes the function's input schema.",
+      "supported": false,
+      "reason": "The context mentions that type hinting helps the LLM understand data types, and that tool binding creates an input schema, but it does not explicitly state that the @tool decorator itself exposes the input schema."
+     },
+     {
+      "claim": "The decorator exposes an invoke method.",
+      "supported": true,
+      "reason": "The context states 'It means it's also a runnable. So it has the invoke function.' immediately after identifying the function as a tool via the decorator."
+     },
+     {
+      "claim": "The LLM can use the invoke method to pass arguments as a dictionary.",
+      "supported": true,
+      "reason": "The context states 'Pass a dictionary. Where you will tell what the value is for each of your inputs' inside the invoke function."
+     },
+     {
+      "claim": "Adding the decorator (after writing logic and optional type-hinting) makes the function a runnable tool.",
+      "supported": true,
+      "reason": "The context lists writing logic, adding type hinting (noted as recommended but not necessary), and putting the decorator as the steps to make the tool ready, and later confirms it is a 'runnable'."
+     },
+     {
+      "claim": "The LLM can discover, understand, and invoke the tool automatically.",
+      "supported": false,
+      "reason": "The context states the LLM learns about tools and how to invoke them during 'tool binding' (Video 17), which is a separate step from simply applying the decorator. The decorator alone does not imply automatic discovery/invocation without the binding step described in other excerpts."
+     }
+    ],
+    "label": "partly supported"
+   },
+   "relevancy": {
+    "score": 0.7940994103749593,
+    "noncommittal": false,
+    "questions": [
+     "What does the @tool decorator do in LangChain?",
+     "How does the @tool decorator enable an LLM to interact with a Python function?",
+     "What specific attributes and methods does the @tool decorator expose for a function?"
+    ]
+   },
+   "correctness": {
+    "score": 0.5497501847835687,
+    "f1": 0.46153846153846156,
+    "similarity": 0.8143853545188904,
+    "TP": [
+     "The @tool decorator turns a plain/regular Python function into a LangChain tool",
+     "The resulting tool can be called by the LLM",
+     "The process involves writing the function and adding the decorator"
+    ],
+    "FP": [
+     "The decorator exposes the function's name, description, input schema, and an invoke method",
+     "The LLM passes arguments as a dictionary",
+     "The function becomes a runnable tool that the LLM can discover, understand, and invoke automatically",
+     "Type-hinting is optional"
+    ],
+    "FN": [
+     "The function should have type hints",
+     "The function should have a docstring",
+     "The process consists of three specific steps: write the function, add type hints, put @tool on top"
+    ]
+   }
+  },
+  {
+   "id": "h6",
+   "set": "heldout",
+   "type": "not-in-playlist",
+   "language": "en",
+   "behaviour": {
+    "pass": true,
+    "reason": "system answered 'not covered'",
+    "by": "code"
+   }
+  }
+ ]
+}
