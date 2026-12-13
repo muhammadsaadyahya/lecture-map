@@ -24,28 +24,30 @@ def client() -> QdrantClient:
     return c
 
 
-def ensure_collection(dense_model: str = config.DENSE_MODEL, recreate: bool = False) -> None:
+def ensure_collection(dense_model: str = config.DENSE_MODEL, recreate: bool = False,
+                      collection: str = config.COLLECTION) -> None:
     c = client()
-    if c.collection_exists(config.COLLECTION):
+    if c.collection_exists(collection):
         if not recreate:
             return
-        c.delete_collection(config.COLLECTION)
+        c.delete_collection(collection)
     c.create_collection(
-        config.COLLECTION,
+        collection,
         vectors_config={DENSE: models.VectorParams(
             size=embeddings.DENSE_DIMS[dense_model], distance=models.Distance.COSINE)},
         sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
     )
     if config.QDRANT_URL:  # local mode ignores payload indexes (and warns); server/cloud uses them
-        c.create_payload_index(config.COLLECTION, "video_id", models.PayloadSchemaType.KEYWORD)
-        c.create_payload_index(config.COLLECTION, "start", models.PayloadSchemaType.FLOAT)
+        c.create_payload_index(collection, "video_id", models.PayloadSchemaType.KEYWORD)
+        c.create_payload_index(collection, "start", models.PayloadSchemaType.FLOAT)
 
 
 def point_id(video_id: str, chunk_index: int) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{video_id}#{chunk_index}"))
 
 
-def upsert_chunks(chunks: list[dict], dense_model: str = config.DENSE_MODEL) -> int:
+def upsert_chunks(chunks: list[dict], dense_model: str = config.DENSE_MODEL,
+                  collection: str = config.COLLECTION) -> int:
     texts = [embed_text(c) for c in chunks]
     dense = embeddings.embed_passages(texts, dense_model)
     sparse = embeddings.sparse_passages(texts)
@@ -61,7 +63,7 @@ def upsert_chunks(chunks: list[dict], dense_model: str = config.DENSE_MODEL) -> 
         for c, d, s in zip(chunks, dense, sparse)
     ]
     for i in range(0, len(points), 64):
-        client().upsert(config.COLLECTION, points=points[i:i + 64])
+        client().upsert(collection, points=points[i:i + 64])
     return len(points)
 
 

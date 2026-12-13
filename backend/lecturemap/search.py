@@ -26,24 +26,25 @@ def _filter(video_id: str | None):
     return models.Filter(must=[models.FieldCondition(key="video_id", match=models.MatchValue(value=video_id))])
 
 
-def retrieve(query: str, k: int = 10, mode: Mode = "hybrid", video_id: str | None = None) -> list[dict]:
-    """Ranked chunk hits: [{...payload, score, rank}]."""
+def retrieve(query: str, k: int = 10, mode: Mode = "hybrid", video_id: str | None = None,
+             collection: str = config.COLLECTION, dense_model: str = config.DENSE_MODEL) -> list[dict]:
+    """Ranked chunk hits: [{...payload, score, rank}]. collection/dense_model let evals compare models."""
     flt = _filter(video_id)
     c = client()
     if mode == "dense":
-        res = c.query_points(config.COLLECTION, query=embeddings.embed_query(query), using=DENSE,
+        res = c.query_points(collection, query=embeddings.embed_query(query, dense_model), using=DENSE,
                              limit=k, query_filter=flt, with_payload=True)
     elif mode == "sparse":
         sq = embeddings.sparse_query(query)
-        res = c.query_points(config.COLLECTION,
+        res = c.query_points(collection,
                              query=models.SparseVector(indices=sq.indices.tolist(), values=sq.values.tolist()),
                              using=SPARSE, limit=k, query_filter=flt, with_payload=True)
     else:
         sq = embeddings.sparse_query(query)
         res = c.query_points(
-            config.COLLECTION,
+            collection,
             prefetch=[
-                models.Prefetch(query=embeddings.embed_query(query), using=DENSE,
+                models.Prefetch(query=embeddings.embed_query(query, dense_model), using=DENSE,
                                 limit=config.PREFETCH_K, filter=flt),
                 models.Prefetch(query=models.SparseVector(indices=sq.indices.tolist(), values=sq.values.tolist()),
                                 using=SPARSE, limit=config.PREFETCH_K, filter=flt),

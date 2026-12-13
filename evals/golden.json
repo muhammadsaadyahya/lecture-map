@@ -1,0 +1,549 @@
+{
+ "version": 1,
+ "matching": "a retrieved chunk is relevant if same video and it overlaps an expected moment or starts within 30 s of it",
+ "items": [
+  {
+   "id": "u1",
+   "question": "What is chunk overlap and why would I set it above zero?",
+   "language": "en",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "SEWS9P4ODmc",
+     "start": 1203,
+     "end": 1405,
+     "note": "visualisation tool, chunk size 100"
+    }
+   ],
+   "expected_answer": "Chunk overlap is how many characters consecutive chunks share. Above zero it keeps context that would be lost when text is cut abruptly between chunks; too much overlap creates redundant chunks. For chunk size 100, an overlap of about 10-20 is suggested.",
+   "source": "user",
+   "verified": true
+  },
+  {
+   "id": "u2",
+   "question": "What is MMR in retrievers and what problem does it solve?",
+   "language": "en",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "pJdMxwXBsk0",
+     "start": 1331,
+     "end": 1790,
+     "note": "five near-duplicate climate-change documents"
+    }
+   ],
+   "expected_answer": "MMR (Maximum Marginal Relevance) picks results that are relevant to the query but different from the ones already picked, so you don't get near-duplicate documents (e.g. two documents both saying glaciers are melting).",
+   "source": "user",
+   "verified": true
+  },
+  {
+   "id": "u3",
+   "question": "How do I give my own tool to the LLM so it can call it?",
+   "language": "en",
+   "type": "fact",
+   "expected_moments": [
+    {
+     "video_id": "EzYaFF7ahKw",
+     "start": 318,
+     "end": 710,
+     "note": "bind_tools, llm_with_tools, multiply tool"
+    }
+   ],
+   "expected_answer": "Bind it: call llm.bind_tools([your_tool]) and store the result (e.g. llm_with_tools). The LLM can then decide to call the tool when needed. Only some LLMs support tool binding.",
+   "source": "user",
+   "verified": true
+  },
+  {
+   "id": "u4",
+   "question": "RAG vs fine-tuning, when should I use which?",
+   "language": "en",
+   "type": "multi-video",
+   "expected_moments": [
+    {
+     "video_id": "X0btK9X0Xnk",
+     "start": 656,
+     "end": 1360,
+     "note": "fine-tuning explained as the alternative, then its problems"
+    },
+    {
+     "video_id": "pSVk-5WemQ0",
+     "start": 1728,
+     "end": 2319,
+     "note": "fine-tuning in the GenAI roadmap"
+    }
+   ],
+   "expected_answer": "Fine-tuning retrains a pretrained LLM on a small domain-specific dataset; it is costly, needs AI expertise, and must be redone whenever the data changes. RAG instead retrieves relevant external data into the prompt at question time, so it suits private or frequently changing knowledge.",
+   "source": "user",
+   "verified": true
+  },
+  {
+   "id": "u5",
+   "question": "structured output aur output parser mein kya farq hai?",
+   "language": "ur",
+   "type": "multi-video",
+   "expected_moments": [
+    {
+     "video_id": "y5EmRr1O1h4",
+     "start": 129,
+     "end": 866,
+     "note": "what/why structured output, ways to get it"
+    },
+    {
+     "video_id": "Op6PbJZ5b2Q",
+     "start": 70,
+     "end": 388,
+     "note": "recap of structured output, then output parsers"
+    }
+   ],
+   "expected_answer": "with_structured_output sirf un models ke saath kaam karta hai jo khud structured output support karte hain (jaise GPT). Output parsers kisi bhi model ke text jawab ko structured format (string, JSON, Pydantic) mein badalte hain, is liye un models ke saath bhi chalte hain jo structured output nahi de sakte.",
+   "source": "user",
+   "verified": true
+  },
+  {
+   "id": "u6",
+   "question": "What is computer vision?",
+   "language": "en",
+   "type": "partial",
+   "expected_moments": [
+    {
+     "video_id": "pSVk-5WemQ0",
+     "start": 176,
+     "end": 226,
+     "note": "mentioned as a separate AI field next to NLP"
+    },
+    {
+     "video_id": "HdcLE8JuMrA",
+     "start": 3518,
+     "end": 3568,
+     "note": "vision-specific models: image classification, object detection"
+    },
+    {
+     "video_id": "YcAYmIFtA0o",
+     "start": 1465,
+     "end": 1515,
+     "note": "vision-capable models"
+    },
+    {
+     "video_id": "YcAYmIFtA0o",
+     "start": 2520,
+     "end": 2580,
+     "note": "Llama 3.2 can't read an image, Gemma 3 can"
+    }
+   ],
+   "expected_answer": "The playlist doesn't explain computer vision. It is only mentioned: as an AI field next to NLP (roadmap), vision models for image classification/object detection (Video 3), and vision-capable models in Ollama.",
+   "source": "user",
+   "verified": true,
+   "expected_behaviour": "Say clearly the playlist doesn't explain it, then point to these mentions. Must not give a textbook definition as if from the videos. Faithfulness scored separately."
+  },
+  {
+   "id": "u7",
+   "question": "How do I deploy a LangChain app to AWS Lambda?",
+   "language": "en",
+   "type": "not-in-playlist",
+   "expected_moments": [],
+   "expected_answer": "Not covered in this playlist.",
+   "source": "user",
+   "verified": true,
+   "closest_mentions": [
+    {
+     "video_id": "pSVk-5WemQ0",
+     "start": 2093,
+     "end": 2417,
+     "note": "deployment as a general step"
+    },
+    {
+     "video_id": "pSVk-5WemQ0",
+     "start": 2712,
+     "end": 2740,
+     "note": "deployment has its own playlist"
+    }
+   ],
+   "distractors": [
+    {
+     "video_id": "47nc0n-e4_w",
+     "start": 1806,
+     "end": 2392,
+     "note": "RunnableLambda"
+    },
+    {
+     "video_id": "pJdMxwXBsk0",
+     "start": 1715,
+     "end": 1745,
+     "note": "MMR lambda parameter"
+    },
+    {
+     "video_id": "X0btK9X0Xnk",
+     "start": 2549,
+     "end": 2579,
+     "note": "AWS S3"
+    }
+   ],
+   "expected_behaviour": "Refuse or redirect. Fail if it answers from RunnableLambda clips."
+  },
+  {
+   "id": "p1",
+   "question": "What does RunnablePassthrough do?",
+   "language": "en",
+   "type": "fact",
+   "expected_moments": [
+    {
+     "video_id": "47nc0n-e4_w",
+     "start": 1310,
+     "end": 1803
+    }
+   ],
+   "expected_answer": "It returns its input unchanged. It is useful inside a RunnableParallel to keep the original output flowing alongside another branch that processes it.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p2",
+   "question": "What is the difference between load() and lazy_load() in document loaders?",
+   "language": "en",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "bL92ALSZ2Cg",
+     "start": 2242,
+     "end": 2539
+    }
+   ],
+   "expected_answer": "load() loads every document into memory at once and returns a list; lazy_load() returns a generator that loads one document at a time, which is better for many or large files.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p3",
+   "question": "Is a vector store the same thing as a vector database?",
+   "language": "en",
+   "type": "tricky-wording",
+   "expected_moments": [
+    {
+     "video_id": "k13WK0bxQP0",
+     "start": 1730,
+     "end": 2024
+    }
+   ],
+   "expected_answer": "Not exactly. A vector store stores vectors and does similarity search; a vector database is a vector store plus database features (distributed, backups, concurrency, security). Every vector database is a vector store, but not every vector store is a database.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p4",
+   "question": "What is the ReAct pattern in AI agents?",
+   "language": "en",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "gm_lQG8fYjI",
+     "start": 2090,
+     "end": 2593
+    }
+   ],
+   "expected_answer": "ReAct (Reasoning + Acting): the agent loops through thought, action (a tool call) and observation until it can give the final answer.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p5",
+   "question": "What is the difference between an Agent and an AgentExecutor?",
+   "language": "en",
+   "type": "fact",
+   "expected_moments": [
+    {
+     "video_id": "gm_lQG8fYjI",
+     "start": 2593,
+     "end": 3268
+    }
+   ],
+   "expected_answer": "The agent decides the next step (thought and which tool to use); the AgentExecutor runs the loop: it executes the chosen tool, feeds the observation back to the agent, and repeats until a final answer.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p6",
+   "question": "What is MessagesPlaceholder used for?",
+   "language": "en",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "3TGqlQxpuU0",
+     "start": 3997,
+     "end": 4708
+    }
+   ],
+   "expected_answer": "It is a slot inside a ChatPromptTemplate where a list of messages, such as stored chat history, is inserted at runtime.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p7",
+   "question": "How can I load every PDF inside a folder at once?",
+   "language": "en",
+   "type": "tricky-wording",
+   "expected_moments": [
+    {
+     "video_id": "bL92ALSZ2Cg",
+     "start": 1783,
+     "end": 2242
+    }
+   ],
+   "expected_answer": "Use DirectoryLoader with a glob pattern such as '*.pdf' and PyPDFLoader as the loader class.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p8",
+   "question": "My PDF is just scanned images. Will PyPDFLoader work?",
+   "language": "en",
+   "type": "tricky-wording",
+   "expected_moments": [
+    {
+     "video_id": "bL92ALSZ2Cg",
+     "start": 1610,
+     "end": 1783
+    }
+   ],
+   "expected_answer": "Not well: PyPDFLoader suits text-based PDFs. LangChain has other PDF loaders for scanned or complex PDFs (e.g. PDFPlumberLoader for tables, unstructured/OCR-based loaders for scanned images).",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p9",
+   "question": "What are embedding models and what are they used for?",
+   "language": "en",
+   "type": "multi-video",
+   "expected_moments": [
+    {
+     "video_id": "HdcLE8JuMrA",
+     "start": 5392,
+     "end": 6120,
+     "note": "embedding models chapter + code"
+    },
+    {
+     "video_id": "X0btK9X0Xnk",
+     "start": 2802,
+     "end": 2860,
+     "note": "embedding chunks during RAG indexing"
+    }
+   ],
+   "expected_answer": "Embedding models turn text into vectors that capture meaning. Documents and queries are embedded and compared for semantic search, e.g. when indexing chunks for RAG.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p10",
+   "question": "What is LCEL and how does the pipe operator work?",
+   "language": "en",
+   "type": "multi-video",
+   "expected_moments": [
+    {
+     "video_id": "47nc0n-e4_w",
+     "start": 3007,
+     "end": 3264,
+     "note": "LCEL chapter"
+    },
+    {
+     "video_id": "5hjrPILA3-8",
+     "start": 297,
+     "end": 461,
+     "note": "chains built with |"
+    }
+   ],
+   "expected_answer": "LCEL (LangChain Expression Language) is a declarative way to connect runnables with |, so a | b | c replaces RunnableSequence(a, b, c).",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p11",
+   "question": "How do I get JSON back from an LLM instead of plain text?",
+   "language": "en",
+   "type": "multi-video",
+   "expected_moments": [
+    {
+     "video_id": "y5EmRr1O1h4",
+     "start": 3752,
+     "end": 3778,
+     "note": "JSON schema with with_structured_output"
+    },
+    {
+     "video_id": "Op6PbJZ5b2Q",
+     "start": 1300,
+     "end": 1970,
+     "note": "JsonOutputParser"
+    }
+   ],
+   "expected_answer": "Use with_structured_output with a JSON schema (for models that support it), or a JsonOutputParser with any model, adding its format instructions to the prompt.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p12",
+   "question": "TypedDict aur Pydantic mein kya farq hai, kab kaunsa use karein?",
+   "language": "ur",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "y5EmRr1O1h4",
+     "start": 3778,
+     "end": 3893,
+     "note": "when to use which"
+    }
+   ],
+   "expected_answer": "TypedDict sirf type hints deta hai, validation nahi. Pydantic data validation, default values aur type conversion deta hai. Jab validation ya defaults chahiye to Pydantic, warna simple Python-only cases mein TypedDict.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p13",
+   "question": "Ollama ko install karke pehla model kaise chalate hain?",
+   "language": "ur",
+   "type": "fact",
+   "expected_moments": [
+    {
+     "video_id": "YcAYmIFtA0o",
+     "start": 1942,
+     "end": 2200
+    }
+   ],
+   "expected_answer": "Ollama website se install karo, phir terminal mein `ollama run <model>` likho; model download hokar chat shuru ho jati hai.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p14",
+   "question": "Semantic chunking kya hoti hai?",
+   "language": "ur",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "SEWS9P4ODmc",
+     "start": 2906,
+     "end": 3540
+    }
+   ],
+   "expected_answer": "Text ko meaning ke basis par todna: sentences ke embeddings compare karke jahan similarity achanak girti hai wahan naya chunk shuru hota hai (SemanticChunker, abhi experimental).",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p15",
+   "question": "How do I make my chatbot remember earlier messages?",
+   "language": "en",
+   "type": "multi-video",
+   "expected_moments": [
+    {
+     "video_id": "-xSJA8-o6Eg",
+     "start": 2350,
+     "end": 2644,
+     "note": "Memory component"
+    },
+    {
+     "video_id": "3TGqlQxpuU0",
+     "start": 2525,
+     "end": 2800,
+     "note": "chat history as messages"
+    },
+    {
+     "video_id": "3TGqlQxpuU0",
+     "start": 3997,
+     "end": 4708,
+     "note": "MessagesPlaceholder"
+    },
+    {
+     "video_id": "YcAYmIFtA0o",
+     "start": 3854,
+     "end": 4221,
+     "note": "managing conversations and history"
+    }
+   ],
+   "expected_answer": "LLM calls are stateless, so keep a chat history (a list of human/AI/system messages) and send it with every call, e.g. through a MessagesPlaceholder in the prompt.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p16",
+   "question": "What does the temperature parameter control?",
+   "language": "en",
+   "type": "multi-video",
+   "expected_moments": [
+    {
+     "video_id": "HdcLE8JuMrA",
+     "start": 2280,
+     "end": 2401
+    },
+    {
+     "video_id": "3TGqlQxpuU0",
+     "start": 167,
+     "end": 349,
+     "note": "error correction about temperature"
+    }
+   ],
+   "expected_answer": "It controls randomness: near 0 is deterministic and predictable, higher values (around 1.5) are random and creative. Low values (0-0.3) suit factual or code tasks.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p17",
+   "question": "What is a toolkit in LangChain?",
+   "language": "en",
+   "type": "fact",
+   "expected_moments": [
+    {
+     "video_id": "etnLX7m2MiA",
+     "start": 2463,
+     "end": 2718
+    }
+   ],
+   "expected_answer": "A toolkit is a collection of related tools bundled together (for example several Google Drive tools) for convenience and reuse.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p18",
+   "question": "What problem does the multi-query retriever solve?",
+   "language": "en",
+   "type": "explanation",
+   "expected_moments": [
+    {
+     "video_id": "pJdMxwXBsk0",
+     "start": 1833,
+     "end": 2389
+    }
+   ],
+   "expected_answer": "Vague queries retrieve poor results. The multi-query retriever uses an LLM to rewrite the query into several different queries, retrieves for each, and merges the results.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p19",
+   "question": "How do I trace and debug my chains with LangSmith?",
+   "language": "en",
+   "type": "not-in-playlist",
+   "expected_moments": [],
+   "expected_answer": "Not covered in this playlist.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p20",
+   "question": "How do I build a GraphRAG system with a knowledge graph in Neo4j?",
+   "language": "en",
+   "type": "not-in-playlist",
+   "expected_moments": [],
+   "expected_answer": "Not covered in this playlist.",
+   "source": "proposed",
+   "verified": false
+  },
+  {
+   "id": "p21",
+   "question": "How do I serve my chain as an API with FastAPI and stream the tokens?",
+   "language": "en",
+   "type": "not-in-playlist",
+   "expected_moments": [],
+   "expected_answer": "Not covered in this playlist.",
+   "source": "proposed",
+   "verified": false
+  }
+ ]
+}
