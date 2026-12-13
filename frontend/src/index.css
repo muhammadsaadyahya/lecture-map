@@ -273,3 +273,38 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+/* ---------- the written answer: a note on the ruled page ---------- */
+.answer { margin-top: 2.25rem; max-width: 62ch; }
+.answer-label { margin: 0 0 0.35rem; color: var(--pencil); font-size: var(--s-1); }
+.answer-text {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  line-height: var(--line);
+  background-image: linear-gradient(transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px));
+  background-size: 100% var(--line);
+}
+ul.answer-text { padding-left: 1.1rem; }
+ul.answer-text li { padding-left: 0.2rem; }
+.answer.is-empty .answer-text { color: var(--ink); }
+.answer.is-loading .answer-label { font-style: italic; }
+.answer.is-error .answer-label { color: var(--margin); }
+
+/* a citation is a highlighter mark on a timestamp; click to play it */
+.cite {
+  display: inline;
+  margin: 0 0.15rem;
+  padding: 0 0.2rem;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(transparent 45%, var(--hl-soft) 45%);
+  font-family: var(--sans);
+  font-size: 0.86em;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cite:hover { background: linear-gradient(transparent 15%, var(--hl) 15%); }

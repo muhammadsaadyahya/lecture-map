@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 import time
 
 import requests
@@ -18,6 +19,8 @@ CACHE = config.DATA / "cache" / "groq"
 CACHE.mkdir(parents=True, exist_ok=True)
 
 _last_call = 0.0
+_lock = threading.Lock()  # FastAPI runs sync endpoints in threads; keep calls spaced
+USAGE_LOG = config.DATA / "cache" / "groq_usage.jsonl"
 MIN_INTERVAL_S = 2.5  # stays under ~30 requests/minute
 
 
@@ -26,13 +29,17 @@ class GroqUnavailable(RuntimeError):
 
 
 def chat(messages: list[dict], model: str, temperature: float = 0.0,
-         max_tokens: int = 1024, json_mode: bool = False, use_cache: bool = True) -> str:
+         max_tokens: int = 1024, json_mode: bool = False, use_cache: bool = True,
+         reasoning_effort: str | None = None, purpose: str = "") -> str:
+    """One chat completion. max_tokens covers reasoning + answer for reasoning models."""
     if not config.GROQ_API_KEY:
         raise GroqUnavailable("GROQ_API_KEY is not set in .env")
     body = {"model": model, "messages": messages, "temperature": temperature,
-            "max_tokens": max_tokens}
+            "max_completion_tokens": max_tokens}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
+    if reasoning_effort:
+        body["reasoning_effort"] = reasoning_effort
     key = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     cached = CACHE / f"{key}.json"
     if use_cache and cached.exists():
@@ -40,10 +47,11 @@ def chat(messages: list[dict], model: str, temperature: float = 0.0,
 
     global _last_call
     for attempt in range(6):
-        wait = MIN_INTERVAL_S - (time.time() - _last_call)
-        if wait > 0:
-            time.sleep(wait)
-        _last_call = time.time()
+        with _lock:
+            wait = MIN_INTERVAL_S - (time.time() - _last_call)
+            if wait > 0:
+                time.sleep(wait)
+            _last_call = time.time()
         r = requests.post(API, json=body, timeout=120,
                           headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"})
         if r.status_code == 429 or r.status_code >= 500:
@@ -52,7 +60,12 @@ def chat(messages: list[dict], model: str, temperature: float = 0.0,
             continue
         if r.status_code != 200:
             raise RuntimeError(f"Groq HTTP {r.status_code}: {r.text[:300]}")
-        content = r.json()["choices"][0]["message"]["content"]
+        data = r.json()
+        content = data["choices"][0]["message"].get("content") or ""
+        u = data.get("usage", {})
+        with USAGE_LOG.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": int(time.time()), "model": model, "purpose": purpose,
+                                "in": u.get("prompt_tokens"), "out": u.get("completion_tokens")}) + "\n")
         cached.write_text(json.dumps({"model": model, "content": content}, ensure_ascii=False),
                           encoding="utf-8")
         return content

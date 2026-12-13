@@ -57,3 +57,31 @@ def search(body: SearchIn):
         m["series_no"] = youtube.series_no(m["video_no"])
         m["youtube_url"] = f"https://www.youtube.com/watch?v={m['video_id']}&t={int(m['start'])}s"
     return {"query": body.query, "moments": moments}
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=2, max_length=300)
+    video_id: str | None = None
+
+
+@app.post("/ask")
+def ask(body: AskIn):
+    """Answer from retrieved chunks only; every cited timestamp is verified in code."""
+    from .answer import ask as ask_mod
+    from .groq_client import GroqUnavailable
+    if body.video_id and body.video_id not in _indexed_ids():
+        raise HTTPException(404, "That video is not indexed yet.")
+    try:
+        r = ask_mod(body.question, video_id=body.video_id)
+    except GroqUnavailable:
+        raise HTTPException(503, "Answers need GROQ_API_KEY in .env. Search still works.")
+    except RuntimeError as e:
+        if "rate-limited" in str(e):
+            raise HTTPException(429, "The answer service is busy (free-tier limit). Try again in a minute.")
+        raise HTTPException(502, "The answer service failed. Search results below still work.")
+    meta = {v["video_id"]: v for v in youtube.playlist_meta()}
+    for c in r["citations"]:
+        c["embeddable"] = meta[c["video_id"]]["embeddable"]
+        c["youtube_url"] = f"https://www.youtube.com/watch?v={c['video_id']}&t={int(c['start'])}s"
+    r.pop("raw", None)  # model output before verification stays server-side
+    return r

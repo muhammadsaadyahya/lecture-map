@@ -48,7 +48,35 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return res.json() as Promise<T>
 }
 
+export type Citation = {
+  n: number
+  label: string
+  video_id: string
+  video_no: number
+  title: string
+  chapter: string
+  start: number
+  end: number
+  embeddable: boolean
+  youtube_url: string
+}
+
+export type Answer = {
+  question: string
+  language: 'en' | 'ur'
+  answer: string // contains [[n]] markers that index citations
+  not_covered: boolean
+  citations: Citation[]
+  stats: { cited: number; valid: number; dropped: number }
+  model: string
+}
+
+/** Anything the player can open: a search moment or an answer citation. */
+export type Playable = { video_id: string; video_no: number; title: string; start: number; youtube_url: string }
+
 export const getCatalog = () => call<Catalog>('/videos')
+export const askQuestion = (question: string, video_id: string | null) =>
+  call<Answer>('/ask', { question, video_id })
 export const searchMoments = (query: string, video_id: string | null) =>
   call<{ query: string; moments: Moment[] }>('/search', { query, video_id, top: 3 })
 
@@ -65,8 +93,9 @@ export function shortTitle(title: string): string {
   return title.split('|')[0].trim()
 }
 
-/** CampusX's own label: "Video 12", or "Intro" / "Bonus" for the unnumbered ones. */
-export function videoLabel(v: { series_no: number | null; video_no: number }): string {
-  if (v.series_no) return `Video ${v.series_no}`
-  return v.video_no <= 2 ? 'Intro' : 'Bonus'
+/** CampusX's own label: "Video 12"; the unnumbered ones are "Intro 1", "Intro 2" and "Bonus".
+ *  Same rule as the backend's answer.label(), so citations and results read the same. */
+export function videoLabel(v: { video_no: number }): string {
+  if (v.video_no >= 3 && v.video_no <= 20) return `Video ${v.video_no - 2}`
+  return v.video_no <= 2 ? `Intro ${v.video_no}` : 'Bonus'
 }

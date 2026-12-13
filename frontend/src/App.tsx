@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { clock, getCatalog, searchMoments, shortTitle, videoLabel, type Catalog, type Moment } from './api'
+import { askQuestion, clock, getCatalog, searchMoments, shortTitle, videoLabel, type Answer, type Catalog, type Moment, type Playable } from './api'
+import { AnswerNote } from './AnswerNote'
 import { Player, type PlayerHandle } from './Player'
 
 const EXAMPLES = ['What does a retriever do?', 'vector store aur vector database mein farq', 'How does RAG work?']
@@ -12,7 +13,11 @@ export default function App() {
   const [asked, setAsked] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [now, setNow] = useState<Moment | null>(null)
+  const [now, setNow] = useState<Playable | null>(null)
+  const [answer, setAnswer] = useState<
+    { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; answer: Answer } | null
+  >(null)
+  const runId = useRef(0)
   const player = useRef<PlayerHandle>(null)
 
   useEffect(() => {
@@ -33,6 +38,12 @@ export default function App() {
     setQuery(text)
     setBusy(true)
     setError(null)
+    const id = ++runId.current
+    // the written answer is slower than search: start it now, show moments as soon as they arrive
+    setAnswer({ status: 'loading' })
+    askQuestion(text, scope || null)
+      .then((a) => { if (runId.current === id) setAnswer({ status: 'done', answer: a }) })
+      .catch((e) => { if (runId.current === id) setAnswer({ status: 'error', message: (e as Error).message }) })
     try {
       const r = await searchMoments(text, scope || null)
       setMoments(r.moments)
@@ -47,7 +58,7 @@ export default function App() {
     }
   }
 
-  function play(m: Moment) {
+  function play(m: Playable) {
     setNow(m)
     player.current?.play(m.video_id, Math.max(0, m.start - 1))
     if (window.matchMedia('(max-width: 900px)').matches) {
@@ -88,7 +99,7 @@ export default function App() {
                 ))}
               </select>
               <button className="find" type="submit" disabled={busy || query.trim().length < 2}>
-                {busy ? 'Searching…' : 'Find moments'}
+                {busy ? 'Searching…' : 'Ask'}
               </button>
             </div>
             {!moments && (
@@ -106,11 +117,13 @@ export default function App() {
 
           {error && <p className="error" role="alert">{error}</p>}
 
+          {answer && moments && <AnswerNote state={answer} onPlay={play} />}
+
           {moments && (
             <div className="results" aria-live="polite">
               <h2 className="results-head">
                 {moments.length
-                  ? <>Best moments for <q>{asked}</q></>
+                  ? <>Where <q>{asked}</q> is explained</>
                   : <>Nothing in the indexed videos matches <q>{asked}</q>. Try other words, or search all videos.</>}
               </h2>
               {moments.some((m) => !m.snippet.text_en) && moments.length > 0 && (
@@ -120,7 +133,7 @@ export default function App() {
                 {moments.map((m) => {
                   const v = videosById.get(m.video_id)
                   const dur = v?.duration || m.end
-                  const active = now === m
+                  const active = now?.video_id === m.video_id && now.start === m.start
                   return (
                     <li key={`${m.video_id}-${m.start}`} className={`moment${active ? ' is-playing' : ''}`}>
                       <div className="moment-title">

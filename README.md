@@ -4,7 +4,7 @@ Find where a topic is explained across a whole YouTube playlist, and play it fro
 Built on CampusX's Hindi playlist [Generative AI using LangChain](https://www.youtube.com/playlist?list=PLKnIA16_RmvaTbihpo4MtzVm4XOQa0ER0)
 (21 videos, about 22 hours). All lecture content belongs to CampusX. The app shows short excerpts only and links every moment back to YouTube.
 
-Status: phase 1 (3 videos ingested, hybrid search, playback at the moment).
+Status: phase 2 (all 21 videos searchable; written answers with code-verified timestamps).
 
 ## Run it
 
@@ -33,6 +33,7 @@ cd frontend && npm install && npm run dev                    # http://localhost:
 - **Chunks:** about 60 s windows with 10 s overlap that never cross a YouTube chapter. Each chunk is prefixed with "video title › chapter".
 - **Index:** Qdrant (local on-disk mode) with one collection holding two named vectors: dense `intfloat/multilingual-e5-small` (fastembed, ONNX, no PyTorch) and sparse BM25 (`Qdrant/bm25`).
 - **Search:** Qdrant Query API prefetches dense and BM25 candidates and fuses them with RRF. Neighbouring hits in the same video merge into one range.
+- **Answers:** the top 6 chunks (English, trimmed to fit Groq's 8k tokens/minute) go to `openai/gpt-oss-120b`, which must answer only from them and cite like `[Video 12 @ 27:44]`. Code parses every citation and keeps it only if that video and time fall inside a chunk that was sent; the rest are dropped and counted. No verified citation means the answer is replaced by "not covered in this playlist". Questions in Roman Urdu get Roman Urdu answers. Every Groq call is cached and logged to `data/cache/groq_usage.jsonl`.
 - **Playback:** YouTube IFrame Player API, `loadVideoById({startSeconds})`. If a video can't be embedded, the app links to `watch?v=ID&t=Ns` instead.
 
 ## Tests

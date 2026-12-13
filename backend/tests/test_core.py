@@ -67,3 +67,37 @@ def test_glossary_fixes_terms():
     s = fix_terms("In Lang Chan we use ulama, a pedantic model, Rag and hugging face json with Lama Index")
     assert s == "In LangChain we use Ollama, a Pydantic model, RAG and Hugging Face JSON with LlamaIndex"
     assert fix_terms("storage and dragging") == "storage and dragging"
+
+
+def _src(no, start, end, idx=0):
+    from lecturemap.answer import label
+    return {"label": label(no), "video_id": f"v{no}", "video_no": no, "title": "T", "chapter": "c",
+            "start": start, "end": end, "chunk_index": idx}
+
+
+def test_verify_keeps_valid_and_drops_invented():
+    from lecturemap.answer import verify_citations
+    srcs = [_src(14, 1647.0, 1707.0), _src(15, 172.0, 231.0, 1)]   # Video 12 @ 27:27-28:27, Video 13 @ 2:52-3:51
+    text = ("A vector store keeps embeddings [Video 12 @ 27:44]. A retriever fetches chunks [Video 13 @ 3:00]. "
+            "Made up [Video 9 @ 14:00]. Wrong time [Video 12 @ 40:00]. Two at once [Video 12 @ 27:30, Video 13 @ 2:52].")
+    out, cites, st = verify_citations(text, srcs)
+    assert st["cited"] == 6 and st["valid"] == 4 and st["dropped"] == 2
+    assert [c["label"] for c in cites] == ["Video 12", "Video 13"]
+    assert "[[1]]" in out and "[[2]]" in out and "Video 9" not in out and "40:00" not in out
+    assert "Two at once [[1]][[2]]." in out
+
+
+def test_labels_and_language():
+    from lecturemap.answer import label, question_language
+    assert [label(1), label(2), label(3), label(16), label(20), label(21)] == ["Intro 1", "Intro 2", "Video 1", "Video 14", "Video 18", "Bonus"]
+    assert question_language("What is a retriever?") == "en"
+    assert question_language("retriever kya hota hai aur kaise kaam karta hai") == "ur"
+
+
+def test_fullwidth_brackets_are_accepted(monkeypatch):
+    from lecturemap import answer
+    srcs = [_src(16, 1251.0, 1310.0)]
+    monkeypatch.setattr(answer.search_mod, "retrieve", lambda *a, **k: [{**s, "prefix": "p", "text_en": "x"} for s in srcs])
+    monkeypatch.setattr(answer, "chat", lambda *a, **k: "Fine tuning is costly【Video 14 @ 20:51-21:50】.")
+    r = answer.ask("What are the problems with fine tuning?")
+    assert not r["not_covered"] and r["stats"]["valid"] == 1 and r["answer"] == "Fine tuning is costly[[1]]."
