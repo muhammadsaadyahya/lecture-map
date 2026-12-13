@@ -27,8 +27,13 @@ OVERLAP_S = 10.0
 MIN_TAIL_S = 20.0  # a leftover shorter than this is folded into the previous window
 
 # Retrieval
-COLLECTION = os.getenv("QDRANT_COLLECTION", "lecturemap")
-DENSE_MODEL = os.getenv("DENSE_MODEL", "intfloat/multilingual-e5-small")
+COLLECTION = os.getenv("QDRANT_COLLECTION", "lecturemap_v2")  # "lecturemap" = the older e5 index, kept for evals
+# Chosen in Phase 3 on golden v3 (see evals/report.md): MiniLM, dense on the mixed text,
+# BM25 routed by question language, MMR re-ranking, English-only not-covered floor.
+DENSE_MODEL = os.getenv("DENSE_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+EMBED_TEXT = os.getenv("EMBED_TEXT", "mixed")  # dense text: "mixed" (en + roman + hindi) or "en" (prefix + English)
+MMR_LAMBDA = 0.7          # relevance vs diversity when re-ranking the 30 hybrid candidates
+NOT_COVERED_FLOOR_EN = 0.50  # top dense cosine below this -> "not covered" (English questions only)
 SPARSE_MODEL = "Qdrant/bm25"
 PREFETCH_K = 30
 MERGE_GAP_S = 15.0  # hits in the same video closer than this become one range

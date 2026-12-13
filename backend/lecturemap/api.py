@@ -56,7 +56,8 @@ def search(body: SearchIn):
         m["embeddable"] = meta[m["video_id"]]["embeddable"]
         m["series_no"] = youtube.series_no(m["video_no"])
         m["youtube_url"] = f"https://www.youtube.com/watch?v={m['video_id']}&t={int(m['start'])}s"
-    return {"query": body.query, "moments": moments}
+    # empty = below the not-covered floor (or nothing matched in the chosen video)
+    return {"query": body.query, "moments": moments, "not_covered": not moments}
 
 
 class AskIn(BaseModel):

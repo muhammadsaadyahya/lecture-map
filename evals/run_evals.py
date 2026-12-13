@@ -3,9 +3,9 @@
 Retrieval metrics are counted in code (no LLM) at k = 3 and 5, for dense only, sparse (BM25)
 only and hybrid, overall and per question type, for each dense model being compared.
 
-  python evals/run_evals.py retrieval                     # current index (e5-small)
-  python evals/run_evals.py retrieval --models e5 minilm  # compare embedding models
-  python evals/run_evals.py build-minilm                  # one-time: index chunks with MiniLM
+  python evals/run_evals.py build e5-en minilm-en   # one-time: build a comparison index
+  python evals/run_evals.py tune                     # (a) indexes, (b) cap / MMR, (c) grouped + not-covered floor
+  python evals/run_evals.py heldout                  # ONCE, final setup only, on evals/heldout.json
 
 MATCHING (from the brief): a retrieved chunk is RELEVANT if it is from the same video and overlaps
 an expected moment, or starts within 30 s of it. Each expected moment counts once when found.
@@ -29,11 +29,21 @@ GOLDEN = EVALS / "golden.json"
 KS = (3, 5)
 MRR_DEPTH = 10
 NEAR_S = 30.0
+HELDOUT = EVALS / "heldout.json"
 MODES = ("dense", "sparse", "hybrid")
-MODELS = {
-    "e5": ("intfloat/multilingual-e5-small", config.COLLECTION),
-    "minilm": ("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", config.COLLECTION + "_minilm"),
+E5 = "intfloat/multilingual-e5-small"
+MINILM = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+# index key -> (dense model, collection, text embedded: mixed = en + roman + hindi, en = English only)
+INDEXES = {
+    "e5": (E5, "lecturemap", "mixed"),  # the app index until Phase 3 tuning
+    "minilm": (MINILM, "lecturemap_minilm", "mixed"),
+    "e5-en": (E5, "lecturemap_e5_en", "en"),
+    "minilm-en": (MINILM, "lecturemap_minilm_en", "en"),
+    # the app index (built by `cli ingest`): dense on mixed text, two BM25 vectors routed by question language
+    "app": (MINILM, config.COLLECTION, "mixed"),
 }
+STRATEGIES = (["cap2", "mmr0.5", "mmr0.7"]
+              + [f"group-{b}-{r:.2f}" for b in ("rrf", "dense") for r in (0.80, 0.85, 0.90)])
 
 
 # ---------------------------------------------------------------- matching + metrics (pure)
@@ -63,35 +73,45 @@ def mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
-# ---------------------------------------------------------------- retrieval eval
-def run_retrieval(model_keys: list[str]) -> dict:
-    from lecturemap.search import retrieve
-    items = [x for x in json.loads(GOLDEN.read_text(encoding="utf-8"))["items"] if x["expected_moments"]]
-    out = {"n_questions": len(items), "skipped_not_in_playlist": True, "runs": {}, "per_question": {}}
-    for mk in model_keys:
-        model, collection = MODELS[mk]
-        for mode in MODES:
-            run = f"{mk}/{mode}"
-            rows = []
-            for it in items:
-                hits = retrieve(it["question"], k=MRR_DEPTH, mode=mode, collection=collection, dense_model=model)
-                row = {"id": it["id"], "type": it["type"], "language": it["language"]}
-                for k in KS:
-                    for name, v in score_ranking(hits, it["expected_moments"], k).items():
-                        row[f"{name}@{k}"] = v
-                row["mrr"] = row.pop(f"mrr@{KS[0]}")
-                for k in KS[1:]:
-                    row.pop(f"mrr@{k}")
-                row["top5"] = [f"{h['video_id']}@{int(h['start'])}" for h in hits[:5]]
-                rows.append(row)
-            out["per_question"][run] = rows
-            out["runs"][run] = summarise(rows)
-            print(f"{run:16} " + "  ".join(f"{m}={out['runs'][run]['overall'][m]:.2f}" for m in ("hit@3", "recall@3", "precision@3", "mrr")))
-    return out
+# ---------------------------------------------------------------- retrieval
+def ranked(question: str, index: str, strategy: str) -> list[dict]:
+    """One question -> ranked chunk list, for any index x strategy."""
+    from lecturemap import search
+    model, coll, _ = INDEXES[index]
+    if strategy == "final":  # exactly what the app runs: floor -> hybrid (routed BM25) -> MMR
+        return search.find(question, k=MRR_DEPTH, collection=coll, dense_model=model)
+    if strategy in MODES:
+        return search.retrieve(question, k=MRR_DEPTH, mode=strategy, collection=coll, dense_model=model)
+    if strategy.startswith("group-"):
+        _, basis, ratio = strategy.split("-")
+        return search.grouped(question, float(ratio), basis=basis, collection=coll, dense_model=model)
+    hits, _ = search.candidates(question, k=config.PREFETCH_K, collection=coll, dense_model=model)
+    if strategy == "cap2":
+        return search.cap_per_video(hits, cap=2, top=5)[:MRR_DEPTH]
+    if strategy.startswith("mmr"):
+        return search.mmr(hits, lam=float(strategy[3:]), k=MRR_DEPTH)
+    raise ValueError(strategy)
+
+
+def score_items(items: list[dict], get_hits) -> list[dict]:
+    rows = []
+    for it in items:
+        hits = get_hits(it)
+        row = {"id": it["id"], "type": it["type"], "language": it["language"], "n_returned": len(hits),
+               "n_videos": len({h["video_id"] for h in hits})}
+        for k in KS:
+            for name, v in score_ranking(hits, it["expected_moments"], k).items():
+                row[f"{name}@{k}"] = v
+        row["mrr"] = row.pop(f"mrr@{KS[0]}")
+        for k in KS[1:]:
+            row.pop(f"mrr@{k}")
+        row["top5"] = [f"{h['video_id']}@{int(h['start'])}" for h in hits[:5]]
+        rows.append(row)
+    return rows
 
 
 def summarise(rows: list[dict]) -> dict:
-    metrics = [k for k in rows[0] if "@" in k or k == "mrr"]
+    metrics = [k for k in rows[0] if "@" in k or k in ("mrr", "n_returned", "n_videos")]
     groups = {"overall": rows}
     for r in rows:
         groups.setdefault(f"type:{r['type']}", []).append(r)
@@ -99,61 +119,255 @@ def summarise(rows: list[dict]) -> dict:
     return {g: {m: mean(r[m] for r in rs) for m in metrics} | {"n": len(rs)} for g, rs in groups.items()}
 
 
-# ---------------------------------------------------------------- MiniLM index (comparison only)
-def build_minilm() -> None:
+def load(path: Path) -> list[dict]:
+    return json.loads(path.read_text(encoding="utf-8"))["items"]
+
+
+def run_tune(indexes: list[str]) -> dict:
+    items = [x for x in load(GOLDEN) if x["expected_moments"]]
+    out = {"n_questions": len(items), "runs": {}, "per_question": {}}
+    for ix in indexes:
+        for strat in MODES + tuple(STRATEGIES) + (("final",) if ix == "app" else ()):
+            run = f"{ix}/{strat}"
+            rows = score_items(items, lambda it: ranked(it["question"], ix, strat))
+            out["per_question"][run], out["runs"][run] = rows, summarise(rows)
+            o, mv = out["runs"][run]["overall"], out["runs"][run]["type:multi-video"]
+            print(f"{run:28} hit@3={o['hit@3']:.2f} R@5={o['recall@5']:.2f} MRR={o['mrr']:.2f} "
+                  f"| multi R@5={mv['recall@5']:.2f} MRR={mv['mrr']:.2f} | avg returned {o['n_returned']:.1f}")
+    return out
+
+
+# ---------------------------------------------------------------- not-covered floor
+def floor_analysis(index: str) -> dict:
+    """Top dense cosine for every golden question; pick the floor that separates covered from not."""
+    from lecturemap.lang import question_language
+    from lecturemap.search import top_dense_similarity
+    model, coll, _ = INDEXES[index]
+    sims = [{"id": it["id"], "covered": bool(it["expected_moments"]), "lang": question_language(it["question"]),
+             "top_cos": round(top_dense_similarity(it["question"], coll, model), 4)} for it in load(GOLDEN)]
+    fe = config.NOT_COVERED_FLOOR_EN
+    en_only = {"floor": fe,
+               "covered_kept": sum(1 for x in sims if x["covered"] and (x["lang"] != "en" or x["top_cos"] >= fe)),
+               "not_covered_refused": sum(1 for x in sims if not x["covered"] and x["lang"] == "en" and x["top_cos"] < fe),
+               "lost": [x["id"] for x in sims if x["covered"] and x["lang"] == "en" and x["top_cos"] < fe],
+               "missed": [x["id"] for x in sims if not x["covered"] and not (x["lang"] == "en" and x["top_cos"] < fe)]}
+    cov = sorted(x["top_cos"] for x in sims if x["covered"])
+    nc = sorted(x["top_cos"] for x in sims if not x["covered"])
+    cands = sorted({x["top_cos"] for x in sims} | {0.0})
+
+    def counts(f):
+        return (sum(c >= f for c in cov), sum(c < f for c in nc))
+    # most correct overall; ties -> keep more covered questions (a wrong refusal hides real content)
+    best = max(cands, key=lambda f: (sum(counts(f)), counts(f)[0], -f))
+    floor = best
+    if counts(best) == (len(cov), len(nc)):  # separable: put the floor midway in the gap
+        floor = round((max(nc) + min(cov)) / 2, 4)
+    return {"index": index, "floor": floor, "covered_kept": counts(floor)[0], "covered_total": len(cov),
+            "not_covered_refused": counts(floor)[1], "not_covered_total": len(nc),
+            "min_covered": cov[0], "max_not_covered": nc[-1], "english_only_floor": en_only,
+            "curve": {f: counts(f) for f in (0.36, 0.44, 0.46, 0.48, 0.50, 0.55)}, "per_question": sims}
+
+
+# ---------------------------------------------------------------- comparison indexes
+def build(index: str) -> None:
     from lecturemap import store
-    model, collection = MODELS["minilm"]
-    store.ensure_collection(dense_model=model, recreate=True, collection=collection)
+    model, coll, text = INDEXES[index]
+    store.ensure_collection(dense_model=model, recreate=True, collection=coll, routed=(index == "app"))
     n = 0
     for f in sorted(config.CHUNKS.glob("*.json")):
-        n += store.upsert_chunks(json.loads(f.read_text(encoding="utf-8")), dense_model=model, collection=collection)
-        print(f"  {f.stem}: total {n}")
-    print(f"{collection}: {n} chunks")
+        n += store.upsert_chunks(json.loads(f.read_text(encoding="utf-8")), dense_model=model,
+                                 collection=coll, text_mode=text)
+    print(f"{coll} ({model.split('/')[-1]}, text={text}): {n} chunks")
 
 
 # ---------------------------------------------------------------- report
+def _row(run, o):
+    return (f"| {run} | {o['hit@3']:.2f} | {o['recall@3']:.2f} | {o['precision@3']:.2f} | {o['hit@5']:.2f} | "
+            f"{o['recall@5']:.2f} | {o['precision@5']:.2f} | {o['mrr']:.2f} | {o['n_returned']:.1f} |")
+
+
+HDR = ["| Run | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR | Avg returned |",
+       "|---|---|---|---|---|---|---|---|---|"]
+
+
 def write_report(res: dict, path: Path) -> None:
-    r = res["retrieval"]
+    r, fl, win = res["retrieval"], res["floor"], res["winner"]
+    golden = {x["id"]: x for x in load(GOLDEN)}
     L = [f"# LectureMap eval report ({res['date']})", "",
-         f"Golden set: {res['golden_items']} questions ({r['n_questions']} with expected moments are scored for retrieval; "
-         "not-in-playlist questions have none and are scored in the generation evals).", "",
-         "Matching: a chunk is relevant if it is from the same video and overlaps an expected moment or starts within 30 s of it.", "",
-         "## Retrieval (counted in code, no LLM)", "",
-         "| Run | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR |", "|---|---|---|---|---|---|---|---|"]
+         f"Golden set v3: {res['golden_items']} questions, all verified by the user. {r['n_questions']} have expected "
+         "moments and are scored for retrieval; the 4 not-in-playlist questions are scored by the not-covered floor.", "",
+         "Matching: a chunk is relevant if it is from the same video and overlaps an expected moment or starts "
+         "within 30 s of it. Each expected moment counts once. Precision@k divides by k even when fewer than k "
+         "results come back. MRR looks at the first 10 results.", "",
+         "Avg returned: fixed-k runs always return 10 ranked chunks (metrics read the first 3 or 5); grouped runs "
+         "return 2 per kept video, at most 8.", "",
+         "## (a) What the vectors see: mixed (English + Roman Urdu + Hindi) vs English only", "",
+         "e5 / minilm = mixed text; -en = prefix + English only (dense and BM25). app = MiniLM dense on the mixed text, "
+         "plus two BM25 vectors: English-only for English questions, mixed for Roman Urdu questions "
+         "(routed by the app's own language detector). MiniLM reads only the first 128 word-pieces, so 1513 of "
+         "1561 MiniLM vectors are identical in mixed and English-only; for MiniLM the change is really in BM25.", "",
+         *HDR]
     for run, s in r["runs"].items():
-        o = s["overall"]
-        L.append(f"| {run} | {o['hit@3']:.2f} | {o['recall@3']:.2f} | {o['precision@3']:.2f} | {o['hit@5']:.2f} | "
-                 f"{o['recall@5']:.2f} | {o['precision@5']:.2f} | {o['mrr']:.2f} |")
-    best = max(r["runs"], key=lambda k: (r["runs"][k]["overall"]["recall@5"], r["runs"][k]["overall"]["mrr"]))
-    L += ["", f"### Per type and language ({best})", "", "| Group | n | Hit@3 | Recall@5 | MRR |", "|---|---|---|---|---|"]
-    for g, s in r["runs"][best].items():
+        if run.split("/")[1] in MODES:
+            L.append(_row(run, s["overall"]))
+    L += ["", f"## (b) and (c) Diversity strategies on hybrid ({res['strategy_index']})", "",
+          "Multi-video columns are the focus (7 questions).", "",
+          "| Run | Hit@3 | Recall@5 | MRR | Multi-video Recall@5 | Multi-video MRR | Avg returned | Avg videos |",
+          "|---|---|---|---|---|---|---|---|"]
+    for run, s in r["runs"].items():
+        if run.startswith(res["strategy_index"] + "/") and run.split("/")[1] not in ("dense", "sparse"):
+            o, mv = s["overall"], s["type:multi-video"]
+            L.append(f"| {run} | {o['hit@3']:.2f} | {o['recall@5']:.2f} | {o['mrr']:.2f} | {mv['recall@5']:.2f} | "
+                     f"{mv['mrr']:.2f} | {o['n_returned']:.1f} | {o['n_videos']:.1f} |")
+    L += ["", "Cap = at most 2 chunks per video in the top 5. MMR: relevance is the RRF score scaled to 0-1, "
+          "redundancy is cosine between chunk vectors. Grouped = Qdrant query_points_groups(group_by=video_id), "
+          "2 chunks per video, at most 4 videos, keeping videos whose best score >= ratio x the top video's; "
+          "'rrf' compares fused scores, 'dense' compares the best chunk's cosine to the query.", "",
+          "## Not-covered floor (top dense cosine, not the RRF score)", "",
+          "| Index | Floor | Covered still answered | Not-covered refused | Lowest covered | Highest not-covered |",
+          "|---|---|---|---|---|---|"]
+    for f in fl.values():
+        L.append(f"| {f['index']} (best single floor) | {f['floor']:.4f} | {f['covered_kept']}/{f['covered_total']} | "
+                 f"{f['not_covered_refused']}/{f['not_covered_total']} | {f['min_covered']:.3f} | {f['max_not_covered']:.3f} |")
+    if "app" in fl:
+        a, e = fl["app"], fl["app"]["english_only_floor"]
+        L.append(f"| **app, English questions only (shipped)** | {e['floor']:.3f} | {e['covered_kept']}/{a['covered_total']} | "
+                 f"{e['not_covered_refused']}/{a['not_covered_total']} | | |")
+        L += ["", "No single floor separates them: covered questions go as low as "
+              f"{a['min_covered']:.3f} and a not-covered one reaches {a['max_not_covered']:.3f}. app curve "
+              "(covered kept / not-covered refused): " + ", ".join(f"{k}: {v[0]}/{v[1]}" for k, v in a["curve"].items()) + ".",
+              f"Shipped floor misses: {', '.join(e['missed']) or 'none'}; covered questions it refuses: {', '.join(e['lost']) or 'none'}.",
+              "", "| Question | Covered | Language | Top dense cosine |", "|---|---|---|---|"]
+        for x in sorted(a["per_question"], key=lambda x: x["top_cos"]):
+            L.append(f"| {x['id']} | {'yes' if x['covered'] else 'no'} | {x['lang']} | {x['top_cos']:.3f} |")
+    s = r["runs"][win]
+    if win == "app/final":
+        L += ["", "## Decisions (a change is kept only if the numbers improve)", "",
+              "- (a) English-only dense vectors: not kept. For MiniLM 97% of vectors are identical anyway (128-token limit); "
+              "the 3% that differ are short-English chunks where the Roman Urdu text is what Roman Urdu questions match "
+              "(p12 drops from recall@5 1.00 to 0.00). For e5 it is worse on every overall metric.",
+              "- (a) English-only BM25: kept, for English questions only (routed by language). Multi-video MRR 0.52 -> 0.74 "
+              "with hit@3 and recall@5 unchanged; Roman Urdu questions keep the mixed BM25 (recall@5 stays 1.00).",
+              "- (b) Cap of 2 per video: not kept (recall@5 0.91 -> 0.80). MMR 0.5: not kept (multi-video recall@5 0.74 -> 0.67).",
+              "- (b) MMR 0.7: kept. Recall@5 +0.01, MRR +0.01, multi-video recall@5 +0.03, multi-video MRR -0.01. "
+              "That is about one moment, so within noise; it is the only diversity step that does not cost recall.",
+              "- (c) Grouped: not kept. Every ratio loses recall@5 (0.68-0.77) because it returns only 2.7-4.4 chunks; its "
+              "slightly higher multi-video MRR (0.75-0.79) comes from returning fewer results, not better ones. With the RRF "
+              "score the ratio is unusable: Qdrant's fused scores fall off steeply, so 0.80+ keeps about 1.4 videos.",
+              "- Not-covered floor: a separate check on the top dense cosine, so it works with MMR as well. Applied to "
+              "English questions only, at 0.50 (see the table above)."]
+    L += ["", f"## Winner: {win}", "", *HDR, _row(win, s["overall"])]
+    if win == "app/final":
+        L += [_row("app/mmr0.7 (same, no floor)", r["runs"]["app/mmr0.7"]["overall"]),
+              _row("e5/hybrid (app before Phase 3 tuning)", r["runs"]["e5/hybrid"]["overall"]) if "e5/hybrid" in r["runs"] else ""]
+    L += ["",
+          "| Type | n | Hit@3 | Recall@5 | MRR | Avg returned |", "|---|---|---|---|---|---|"]
+    for g, v in s.items():
         if g != "overall":
-            L.append(f"| {g} | {s['n']} | {s['hit@3']:.2f} | {s['recall@5']:.2f} | {s['mrr']:.2f} |")
-    rows = sorted(r["per_question"][best], key=lambda x: (x["recall@5"], x["mrr"]))[:3]
-    L += ["", f"### Worst 3 questions ({best})", ""]
-    golden = {x["id"]: x for x in json.loads(GOLDEN.read_text(encoding="utf-8"))["items"]}
+            L.append(f"| {g} | {v['n']} | {v['hit@3']:.2f} | {v['recall@5']:.2f} | {v['mrr']:.2f} | {v['n_returned']:.1f} |")
+    rows = sorted(r["per_question"][win], key=lambda x: (x["recall@5"], x["mrr"]))[:3]
+    L += ["", f"### Worst 3 questions ({win})", ""]
     for x in rows:
-        L.append(f"- **{x['id']}** ({x['type']}) \"{golden[x['id']]['question']}\": recall@5 {x['recall@5']:.2f}, MRR {x['mrr']:.2f}. "
-                 f"Cause: retrieval miss. Top 5: {', '.join(x['top5'])}")
+        causes = json.loads((EVALS / "causes.json").read_text(encoding="utf-8")) if (EVALS / "causes.json").exists() else {}
+        cause = causes.get(x["id"], "Cause: retrieval miss")
+        L.append(f"- **{x['id']}** ({x['type']}) \"{golden[x['id']]['question']}\": recall@5 {x['recall@5']:.2f}, "
+                 f"MRR {x['mrr']:.2f}. {cause}. Top 5: {', '.join(x['top5'])}")
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
+
+
+def pick_winner(r: dict, index: str) -> str:
+    """Best diversity run on `index` by multi-video MRR, then multi-video recall@5, then overall recall@5.
+    Grouped wins ties (it also gives the not-covered signal and fits the 'which video, where' UI)."""
+    def key(run):
+        s = r["runs"][run]
+        return (round(s["type:multi-video"]["mrr"], 2), round(s["type:multi-video"]["recall@5"], 2),
+                round(s["overall"]["recall@5"], 2), run.split("/")[1].startswith("group"))
+    return max((k for k in r["runs"] if k.startswith(index + "/") and k.split("/")[1] not in ("dense", "sparse")), key=key)
+
+
+# ---------------------------------------------------------------- held-out (run once)
+def run_heldout(index: str, strategy: str, floor: float) -> dict:
+    from lecturemap.search import top_dense_similarity
+    model, coll, _ = INDEXES[index]
+    items = load(HELDOUT)
+    nc = []
+    def hits(it):
+        top = top_dense_similarity(it["question"], coll, model)
+        got = [] if top < floor else ranked(it["question"], index, strategy)
+        nc.append({"id": it["id"], "covered": bool(it["expected_moments"]), "top_cos": round(top, 4), "returned": len(got)})
+        return got
+    covered = [x for x in items if x["expected_moments"]]
+    rows = score_items(covered, hits)
+    for it in items:
+        if not it["expected_moments"]:
+            hits(it)
+    return {"setup": f"{index}/{strategy}", "floor": floor, "rows": rows, "summary": summarise(rows), "not_covered": nc}
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("what", choices=["retrieval", "build-minilm"])
-    p.add_argument("--models", nargs="+", default=["e5"], choices=list(MODELS))
+    p.add_argument("what", choices=["build", "tune", "report", "heldout"])
+    p.add_argument("indexes", nargs="*")
+    p.add_argument("--strategy-index", default=None)
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    if a.what == "build-minilm":
-        return build_minilm()
+    if a.what == "build":
+        for ix in a.indexes:
+            build(ix)
+        return
+    if a.what == "report":  # rewrite report.md from the latest tuning results (e.g. after editing causes.json)
+        latest = max(EVALS.glob("results_20*.json"))
+        write_report(json.loads(latest.read_text(encoding="utf-8")), EVALS / "report.md")
+        return print(f"report.md rewritten from {latest.name}")
     date = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
-    res = {"date": date, "golden_items": len(json.loads(GOLDEN.read_text(encoding="utf-8"))["items"]),
+    if a.what == "heldout":
+        final = json.loads((EVALS / "final_setup.json").read_text(encoding="utf-8"))
+        if list(EVALS.glob("results_heldout_*.json")):
+            sys.exit("held-out already scored once; see evals/results_heldout_*.json")
+        res = run_heldout(final["index"], final["strategy"], final["floor"]) | {"date": date}
+        (EVALS / f"results_heldout_{date}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
+        o = res["summary"]["overall"]
+        golden_q = {x["id"]: x["question"] for x in load(HELDOUT)}
+        L = ["", f"## Held-out set ({len(load(HELDOUT))} questions, scored once with the final setup on {date})", "",
+             f"Setup: {res['setup']}, not-covered floor {final['floor']:.3f}. These questions were written and committed "
+             "before tuning and never used to choose anything.", "",
+             "| Covered questions | Hit@3 | Recall@3 | Precision@3 | Hit@5 | Recall@5 | Precision@5 | MRR | Avg returned |",
+             "|---|---|---|---|---|---|---|---|---|",
+             f"| {o['n']} | {o['hit@3']:.2f} | {o['recall@3']:.2f} | {o['precision@3']:.2f} | {o['hit@5']:.2f} | "
+             f"{o['recall@5']:.2f} | {o['precision@5']:.2f} | {o['mrr']:.2f} | {o['n_returned']:.1f} |", "",
+             "| Question | Type | Hit@3 | Recall@5 | MRR | Returned | Top dense cosine |", "|---|---|---|---|---|---|---|"]
+        cos = {x["id"]: x for x in res["not_covered"]}
+        for x in res["rows"]:
+            L.append(f"| {x['id']} {golden_q[x['id']]} | {x['type']} | {x['hit@3']:.2f} | {x['recall@5']:.2f} | "
+                     f"{x['mrr']:.2f} | {x['n_returned']} | {cos[x['id']]['top_cos']:.3f} |")
+        for x in res["not_covered"]:
+            if not x["covered"]:
+                L.append(f"| {x['id']} {golden_q[x['id']]} | not-in-playlist | | | | {x['returned']} "
+                         f"({'refused' if x['returned'] == 0 else 'NOT refused'}) | {x['top_cos']:.3f} |")
+        with (EVALS / "report.md").open("a", encoding="utf-8") as f:
+            f.write("\n".join(L) + "\n")
+        print("\n".join(L))
+        return
+    idx = a.indexes or list(INDEXES)
+    r = run_tune(idx)
+    floors = {ix: floor_analysis(ix) for ix in idx}
+    best_ix = a.strategy_index or max(idx, key=lambda ix: (r["runs"][f"{ix}/hybrid"]["overall"]["recall@5"],
+                                                         r["runs"][f"{ix}/hybrid"]["overall"]["mrr"]))
+    if "app" in idx:  # decided from the (a)/(b)/(c) tables; see report
+        best_ix, win = "app", "app/final"
+    else:
+        win = pick_winner(r, best_ix)
+    res = {"date": date, "golden_items": len(load(GOLDEN)),
            "config": {"window_s": config.WINDOW_S, "overlap_s": config.OVERLAP_S, "prefetch_k": config.PREFETCH_K},
-           "retrieval": run_retrieval(a.models)}
+           "retrieval": r, "floor": floors, "strategy_index": best_ix, "winner": win}
     out = EVALS / f"results_{date}.json"
     out.write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     write_report(res, EVALS / "report.md")
-    print(f"wrote {out.name} and report.md")
+    for f in floors.values():
+        print(f"floor {f['index']}: {f['floor']:.3f} covered {f['covered_kept']}/{f['covered_total']} "
+              f"not-covered refused {f['not_covered_refused']}/{f['not_covered_total']} "
+              f"(min covered {f['min_covered']:.3f}, max not-covered {f['max_not_covered']:.3f})")
+    print(f"strategy index {best_ix}; winner {win}; wrote {out.name} and report.md")
 
 
 if __name__ == "__main__":

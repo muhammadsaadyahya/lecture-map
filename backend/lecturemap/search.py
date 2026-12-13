@@ -10,11 +10,13 @@ import re
 from functools import lru_cache
 from typing import Literal
 
+import numpy as np
 from qdrant_client import models
 
 from . import config, embeddings, transcripts
 from .glossary import fix_terms
-from .store import DENSE, SPARSE, client
+from .lang import question_language
+from .store import DENSE, SPARSE, SPARSE_EN, client, has_sparse_en
 
 Mode = Literal["hybrid", "dense", "sparse"]
 SNIPPET_MAX_CHARS = 220
@@ -24,6 +26,14 @@ def _filter(video_id: str | None):
     if not video_id:
         return None
     return models.Filter(must=[models.FieldCondition(key="video_id", match=models.MatchValue(value=video_id))])
+
+
+def sparse_vector_for(query: str, collection: str) -> str:
+    """English questions search the English-only BM25; Roman Urdu ones keep the mixed BM25,
+    whose Roman Urdu text is what their words ("kya farq hai") match."""
+    if has_sparse_en(collection) and question_language(query) == "en":
+        return SPARSE_EN
+    return SPARSE
 
 
 def retrieve(query: str, k: int = 10, mode: Mode = "hybrid", video_id: str | None = None,
@@ -38,21 +48,130 @@ def retrieve(query: str, k: int = 10, mode: Mode = "hybrid", video_id: str | Non
         sq = embeddings.sparse_query(query)
         res = c.query_points(collection,
                              query=models.SparseVector(indices=sq.indices.tolist(), values=sq.values.tolist()),
-                             using=SPARSE, limit=k, query_filter=flt, with_payload=True)
+                             using=sparse_vector_for(query, collection), limit=k, query_filter=flt, with_payload=True)
     else:
-        sq = embeddings.sparse_query(query)
         res = c.query_points(
             collection,
-            prefetch=[
-                models.Prefetch(query=embeddings.embed_query(query, dense_model), using=DENSE,
-                                limit=config.PREFETCH_K, filter=flt),
-                models.Prefetch(query=models.SparseVector(indices=sq.indices.tolist(), values=sq.values.tolist()),
-                                using=SPARSE, limit=config.PREFETCH_K, filter=flt),
-            ],
+            prefetch=_hybrid_prefetch(query, dense_model, flt, collection=collection),
             query=models.FusionQuery(fusion=models.Fusion.RRF),
             limit=k, with_payload=True,
         )
     return [{**p.payload, "score": p.score, "rank": i + 1} for i, p in enumerate(res.points)]
+
+
+# ---------------------------------------------------------------- diversity strategies
+# Plain RRF often fills the top 5 with one video. These spread results across videos.
+
+def _hybrid_prefetch(query: str, dense_model: str, flt=None, qvec=None, collection: str = config.COLLECTION):
+    sq = embeddings.sparse_query(query)
+    qvec = qvec if qvec is not None else embeddings.embed_query(query, dense_model)
+    return [
+        models.Prefetch(query=qvec, using=DENSE, limit=config.PREFETCH_K, filter=flt),
+        models.Prefetch(query=models.SparseVector(indices=sq.indices.tolist(), values=sq.values.tolist()),
+                        using=sparse_vector_for(query, collection), limit=config.PREFETCH_K, filter=flt),
+    ]
+
+
+def _unit(v) -> np.ndarray:
+    v = np.asarray(v, dtype=np.float32)
+    return v / (np.linalg.norm(v) or 1.0)
+
+
+def top_dense_similarity(query: str, collection: str = config.COLLECTION,
+                         dense_model: str = config.DENSE_MODEL, qvec=None) -> float:
+    """Cosine of the single closest chunk (not the RRF score): the not-covered signal."""
+    qvec = qvec if qvec is not None else embeddings.embed_query(query, dense_model)
+    res = client().query_points(collection, query=qvec, using=DENSE, limit=1)
+    return res.points[0].score if res.points else 0.0
+
+
+def candidates(query: str, k: int = 30, collection: str = config.COLLECTION,
+               dense_model: str = config.DENSE_MODEL, video_id: str | None = None,
+               qvec=None) -> tuple[list[dict], np.ndarray]:
+    """Hybrid (RRF) candidates with their dense vectors and dense cosine to the query."""
+    qvec = qvec if qvec is not None else embeddings.embed_query(query, dense_model)
+    res = client().query_points(collection, prefetch=_hybrid_prefetch(query, dense_model, _filter(video_id), qvec,
+                                                                      collection),
+                                query=models.FusionQuery(fusion=models.Fusion.RRF), limit=k,
+                                with_payload=True, with_vectors=[DENSE])
+    q = _unit(qvec)
+    hits = []
+    for i, p in enumerate(res.points):
+        v = _unit(p.vector[DENSE])
+        hits.append({**p.payload, "score": p.score, "rank": i + 1, "_vec": v, "cos": float(v @ q)})
+    return hits, q
+
+
+def cap_per_video(hits: list[dict], cap: int = 2, top: int = 5) -> list[dict]:
+    """Keep RRF order, but at most `cap` chunks per video inside the first `top`."""
+    head, deferred, count = [], [], {}
+    for i, h in enumerate(hits):
+        if len(head) >= top:
+            return head + sorted(deferred + hits[i:], key=lambda x: x["rank"])
+        if count.get(h["video_id"], 0) >= cap:
+            deferred.append(h)
+        else:
+            head.append(h)
+            count[h["video_id"]] = count.get(h["video_id"], 0) + 1
+    return head + deferred
+
+
+def mmr(hits: list[dict], lam: float = 0.5, k: int = 10) -> list[dict]:
+    """Maximal Marginal Relevance (as in Video 13). Relevance = RRF score scaled to 0..1,
+    redundancy = cosine between chunk vectors."""
+    if not hits:
+        return []
+    scores = np.array([h["score"] for h in hits])
+    rel = (scores - scores.min()) / ((scores.max() - scores.min()) or 1.0)
+    vecs = np.stack([h["_vec"] for h in hits])
+    chosen = [0]
+    left = list(range(1, len(hits)))
+    while left and len(chosen) < k:
+        sim = (vecs[left] @ vecs[chosen].T).max(axis=1)
+        best = int(np.argmax(lam * rel[left] - (1 - lam) * sim))
+        chosen.append(left.pop(best))
+    return [hits[i] for i in chosen]
+
+
+def grouped(query: str, ratio: float = 0.85, per_video: int = 2, max_videos: int = 4, basis: str = "rrf",
+            collection: str = config.COLLECTION, dense_model: str = config.DENSE_MODEL,
+            video_id: str | None = None) -> list[dict]:
+    """Best `per_video` chunks per video (Qdrant query_points_groups on video_id), keeping only videos
+    whose best score is >= ratio x the top video's. basis: 'rrf' (fused score) or 'dense' (cosine)."""
+    qvec = embeddings.embed_query(query, dense_model)
+    res = client().query_points_groups(
+        collection, group_by="video_id", group_size=per_video, limit=max_videos,
+        prefetch=_hybrid_prefetch(query, dense_model, _filter(video_id), qvec, collection),
+        query=models.FusionQuery(fusion=models.Fusion.RRF), with_payload=True, with_vectors=[DENSE])
+    q = _unit(qvec)
+    groups = []
+    for g in res.groups:
+        hs = [{**p.payload, "score": p.score, "cos": float(_unit(p.vector[DENSE]) @ q)} for p in g.hits]
+        groups.append({"hits": hs, "rrf": max(h["score"] for h in hs), "dense": max(h["cos"] for h in hs)})
+    if not groups:
+        return []
+    top = max(g[basis] for g in groups)
+    out = [h for g in groups if g[basis] >= ratio * top for h in g["hits"]]
+    for i, h in enumerate(out):
+        h["rank"] = i + 1
+    return out
+
+
+def find(query: str, k: int = 12, video_id: str | None = None, collection: str = config.COLLECTION,
+         dense_model: str = config.DENSE_MODEL, floor: float | None = config.NOT_COVERED_FLOOR_EN) -> list[dict]:
+    """The app's retrieval: not-covered floor -> hybrid candidates -> MMR. [] means "not covered".
+
+    The floor is checked against the whole playlist (even when searching one video) and only for
+    English questions: MiniLM scores Roman Urdu questions lower, so a floor there would hide real answers.
+    """
+    qvec = embeddings.embed_query(query, dense_model)
+    if floor is not None and question_language(query) == "en":
+        if top_dense_similarity(query, collection, dense_model, qvec) < floor:
+            return []
+    hits, _ = candidates(query, k=config.PREFETCH_K, collection=collection, dense_model=dense_model,
+                         video_id=video_id, qvec=qvec)
+    out = mmr(hits, lam=config.MMR_LAMBDA, k=k)
+    return [{key: v for key, v in h.items() if key != "_vec"} | {"rank": i + 1} for i, h in enumerate(out)]
 
 
 def merge_hits(hits: list[dict], gap: float = config.MERGE_GAP_S) -> list[dict]:
@@ -125,8 +244,8 @@ def _clip(s: str) -> str:
     return s if len(s) <= SNIPPET_MAX_CHARS else s[:SNIPPET_MAX_CHARS].rsplit(" ", 1)[0] + "…"
 
 
-def search(query: str, top: int = 3, video_id: str | None = None, mode: Mode = "hybrid") -> list[dict]:
-    hits = retrieve(query, k=12, mode=mode, video_id=video_id)
+def search(query: str, top: int = 3, video_id: str | None = None) -> list[dict]:
+    hits = find(query, k=12, video_id=video_id)
     out = []
     for m in merge_hits(hits)[:top]:
         sn = snippet(m["video_id"], m["start"], m["end"], query)

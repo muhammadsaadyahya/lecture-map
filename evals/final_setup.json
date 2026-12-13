@@ -1,0 +1,7 @@
+{
+ "index": "app",
+ "strategy": "final",
+ "floor": 0.50,
+ "frozen": "2026-12-14, after tuning on golden v3; held-out scored once with this",
+ "summary": "MiniLM dense (mixed text) + BM25 routed by question language (English-only BM25 for English questions), RRF over 30+30, MMR lambda 0.7, not-covered floor 0.50 on top dense cosine for English questions"
+}

@@ -12,6 +12,7 @@ import re
 
 from . import search as search_mod
 from .glossary import fix_terms
+from .lang import question_language  # noqa: F401  (re-exported for callers/tests)
 from .groq_client import chat
 from .romanize import romanize
 
@@ -47,15 +48,6 @@ def parse_clock(t: str) -> float:
     return float(v)
 
 
-_ROMAN_URDU_HINTS = {"kya", "hai", "hain", "kaise", "kyun", "kyon", "mein", "ka", "ki", "ke", "aur", "se",
-                     "karte", "karta", "hota", "hoti", "batao", "samjhao", "farq", "kab", "kahan", "nahi"}
-
-
-def question_language(q: str) -> str:
-    if re.search(r"[ऀ-ॿ؀-ۿ]", q):
-        return "ur"
-    words = set(re.findall(r"[a-z]+", q.lower()))
-    return "ur" if len(words & _ROMAN_URDU_HINTS) >= 2 else "en"
 
 
 SYSTEM = """You answer questions about a Hindi/Urdu lecture playlist (CampusX, "Generative AI using LangChain") using ONLY the transcript excerpts given as SOURCES.
@@ -153,7 +145,7 @@ def verify_citations(text: str, sources: list[dict]) -> tuple[str, list[dict], d
 
 def ask(question: str, video_id: str | None = None) -> dict:
     lang = question_language(question)
-    hits = search_mod.retrieve(question, k=12, mode="hybrid", video_id=video_id)
+    hits = search_mod.find(question, k=12, video_id=video_id)  # [] below the not-covered floor: no Groq call
     sources = build_sources(hits)
     base = {"question": question, "language": lang, "model": ANSWER_MODEL,
             "sources": [{k: s[k] for k in ("label", "video_id", "video_no", "start", "end", "chapter")} for s in sources]}

@@ -124,7 +124,9 @@ export default function App() {
               <h2 className="results-head">
                 {moments.length
                   ? <>Where <q>{asked}</q> is explained</>
-                  : <>Nothing in the indexed videos matches <q>{asked}</q>. Try other words, or search all videos.</>}
+                  : scope
+                    ? <>Nothing in this video matches <q>{asked}</q>. Try other words, or search all videos.</>
+                    : <>This playlist doesn’t cover <q>{asked}</q>. Try other words if you think it should.</>}
               </h2>
               {moments.some((m) => !m.snippet.text_en) && moments.length > 0 && (
                 <p className="results-note">Excerpts are what the teacher says, in Roman Urdu. English translations appear here once the translation step has run.</p>

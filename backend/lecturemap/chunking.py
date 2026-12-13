@@ -68,14 +68,18 @@ def chunk_video(video: dict, transcript: dict) -> list[dict]:
     return chunks
 
 
-def embed_text(c: dict) -> str:
-    """What the vector models see: prefix + English (if any) + Roman Urdu + original Hindi.
+def embed_text(c: dict, mode: str = "mixed") -> str:
+    """What the vector models see.
 
-    The Roman line lets Roman-Urdu/Hinglish queries ("vector store kya hai") match by keyword.
+    mixed: prefix + English (if any) + Roman Urdu + original Hindi. The Roman line lets
+           Roman-Urdu/Hinglish queries ("vector store kya hai") match by keyword.
+    en:    prefix + English only (falls back to mixed for a chunk without English).
     """
     parts = [c["prefix"]]
     if c.get("text_en"):
         parts.append(c["text_en"])
+        if mode == "en":
+            return "\n".join(parts)
     if c.get("text_roman"):
         parts.append(c["text_roman"])
     parts.append(c["text_hi"])

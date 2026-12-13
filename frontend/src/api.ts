@@ -78,7 +78,7 @@ export const getCatalog = () => call<Catalog>('/videos')
 export const askQuestion = (question: string, video_id: string | null) =>
   call<Answer>('/ask', { question, video_id })
 export const searchMoments = (query: string, video_id: string | null) =>
-  call<{ query: string; moments: Moment[] }>('/search', { query, video_id, top: 3 })
+  call<{ query: string; moments: Moment[]; not_covered: boolean }>('/search', { query, video_id, top: 3 })
 
 export function clock(s: number): string {
   const t = Math.max(0, Math.floor(s))

@@ -11,7 +11,8 @@ from . import config, embeddings
 from .chunking import embed_text
 
 DENSE = "dense"
-SPARSE = "bm25"
+SPARSE = "bm25"        # BM25 over English + Roman Urdu + Hindi (Roman Urdu questions)
+SPARSE_EN = "bm25_en"  # BM25 over English only (English questions); absent in older eval collections
 
 
 @lru_cache(maxsize=1)
@@ -25,7 +26,7 @@ def client() -> QdrantClient:
 
 
 def ensure_collection(dense_model: str = config.DENSE_MODEL, recreate: bool = False,
-                      collection: str = config.COLLECTION) -> None:
+                      collection: str = config.COLLECTION, routed: bool = True) -> None:
     c = client()
     if c.collection_exists(collection):
         if not recreate:
@@ -35,11 +36,18 @@ def ensure_collection(dense_model: str = config.DENSE_MODEL, recreate: bool = Fa
         collection,
         vectors_config={DENSE: models.VectorParams(
             size=embeddings.DENSE_DIMS[dense_model], distance=models.Distance.COSINE)},
-        sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
+        sparse_vectors_config={name: models.SparseVectorParams(modifier=models.Modifier.IDF)
+                               for name in ((SPARSE, SPARSE_EN) if routed else (SPARSE,))},
     )
+    has_sparse_en.cache_clear()
     if config.QDRANT_URL:  # local mode ignores payload indexes (and warns); server/cloud uses them
         c.create_payload_index(collection, "video_id", models.PayloadSchemaType.KEYWORD)
         c.create_payload_index(collection, "start", models.PayloadSchemaType.FLOAT)
+
+
+@lru_cache(maxsize=16)
+def has_sparse_en(collection: str) -> bool:
+    return SPARSE_EN in (client().get_collection(collection).config.params.sparse_vectors or {})
 
 
 def point_id(video_id: str, chunk_index: int) -> str:
@@ -47,24 +55,29 @@ def point_id(video_id: str, chunk_index: int) -> str:
 
 
 def upsert_chunks(chunks: list[dict], dense_model: str = config.DENSE_MODEL,
-                  collection: str = config.COLLECTION) -> int:
-    texts = [embed_text(c) for c in chunks]
-    dense = embeddings.embed_passages(texts, dense_model)
-    sparse = embeddings.sparse_passages(texts)
+                  collection: str = config.COLLECTION, text_mode: str = config.EMBED_TEXT) -> int:
+    dense = embeddings.embed_passages([embed_text(c, text_mode) for c in chunks], dense_model)
+    routed = has_sparse_en(collection)
+    # routed collections: bm25 = mixed text, bm25_en = English only. Older single-BM25 eval
+    # collections index the same text as their dense vector.
+    sparse = embeddings.sparse_passages([embed_text(c, "mixed" if routed else text_mode) for c in chunks])
+    sparse_en = (embeddings.sparse_passages([embed_text(c, "en") for c in chunks])
+                 if routed else [None] * len(chunks))
     points = [
         models.PointStruct(
             id=point_id(c["video_id"], c["chunk_index"]),
-            vector={
-                DENSE: d,
-                SPARSE: models.SparseVector(indices=s.indices.tolist(), values=s.values.tolist()),
-            },
+            vector={DENSE: d, SPARSE: _sv(s)} | ({SPARSE_EN: _sv(se)} if se is not None else {}),
             payload=c,
         )
-        for c, d, s in zip(chunks, dense, sparse)
+        for c, d, s, se in zip(chunks, dense, sparse, sparse_en)
     ]
     for i in range(0, len(points), 64):
         client().upsert(collection, points=points[i:i + 64])
     return len(points)
+
+
+def _sv(s) -> models.SparseVector:
+    return models.SparseVector(indices=s.indices.tolist(), values=s.values.tolist())
 
 
 def delete_video(video_id: str) -> None:
