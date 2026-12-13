@@ -1,0 +1,6 @@
+{
+ "p12": "Cause: retrieval missed the 1:02:58 moment where the teacher says when to use which, so the answer filled the gap with general Pydantic knowledge (user review agrees: partly supported).",
+ "h5": "Cause: judge stricter than the user (who labelled it supported): it flags 'exposes the description', 'the LLM calls invoke' and 'automatically' as not stated in the excerpts.",
+ "u4": "Cause: adds a recommendation no excerpt makes ('choose fine-tuning when you need to change behavior more fundamentally / modify internal weights'), confirmed by the user.",
+ "u5": "Cause: faithful but answers the wrong question: compares output parsers with StructuredOutputParser instead of with_structured_output vs output parsers (user review); the focus check catches it."
+}

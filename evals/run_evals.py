@@ -283,6 +283,7 @@ def write_report(res: dict, path: Path) -> None:
         L.append(f"- **{x['id']}** ({x['type']}) \"{golden[x['id']]['question']}\": recall@5 {x['recall@5']:.2f}, "
                  f"MRR {x['mrr']:.2f}. {cause}. Top 5: {', '.join(x['top5'])}")
     L += render_heldout()
+    L += render_generation()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
 
 
@@ -347,6 +348,100 @@ def render_heldout() -> list[str]:
                 L.append(f"| {x['id']} {qs[x['id']]} | not-in-playlist | | | | {x['returned']} "
                          f"({'refused' if x['returned'] == 0 else 'NOT refused'}) | {x['top_cos']:.3f} |")
         L.append("")
+    return L
+
+
+def render_generation() -> list[str]:
+    """Phase 7 section, from the latest evals/answers/judged_*.json and judge_validation_v*.json."""
+    files = sorted((EVALS / "answers").glob("judged_*.json"))
+    if not files:
+        return []
+    J = json.loads(files[-1].read_text(encoding="utf-8"))
+    rows, c = J["rows"], J["counted"]
+    notes = json.loads((EVALS / "answer_notes.json").read_text(encoding="utf-8")) if (EVALS / "answer_notes.json").exists() else {}
+
+    def pct(x):
+        return f"{x['value']:.0%} ({x['num']}/{x['den']})" if x["value"] is not None else "n/a"
+
+    def avg(rs, metric):
+        xs = [r[metric]["score"] for r in rs if metric in r and r[metric].get("score") is not None]
+        return (f"{sum(xs) / len(xs):.2f}", len(xs)) if xs else ("n/a", 0)
+    L = ["", "## Answer quality (Phase 7)", "",
+         f"Answers: {J.get('answer_model')} on Groq (reasoning effort low), 6 retrieved excerpts per question, "
+         "citations verified in code. "
+         f"Judge: {J['judge_model']} on {J['judge_provider'].capitalize()}, temperature 0, prompt v{J['prompt_version']}, "
+         "every verdict cached (re-runs are reproducible). The judge and the answering model are different models "
+         "from different families.", "",
+         "**Judge change.** The plan was Gemini as judge. Its free tier allows 20 requests per model per day and a "
+         "full run needs about 110, so the judge moved to Qwen on Groq (separate quota, 1000 requests a day). "
+         "Gemini stays selectable (JUDGE_PROVIDER=gemini).", "",
+         "**Metrics: Ragas-style, own implementation** (no Ragas install). Faithfulness = share of the answer's "
+         "atomic claims supported by the retrieved excerpts. Answer relevancy = mean cosine (local MiniLM) between "
+         "the question and 3 questions the judge writes from the answer, multiplied by a focus check (1 / 0.5 / 0 "
+         "for answers the question / a related one / not at all); the focus check is our addition, because "
+         "similarity alone scored an answer to the wrong comparison (u5) at 0.82. Correctness = 0.75 x F1 of "
+         "answer vs reference statements (TP / FP / FN) + 0.25 x cosine(answer, reference).", ""]
+    vals = sorted((EVALS / "answers").glob("judge_validation_v*.json"))
+    if vals:
+        L += ["### Judge validation (10 answers labelled by the user)", "",
+              "The user labelled 10 answers (good, partly wrong and not-covered cases) as supported / partly "
+              "supported / unsupported, reading only the excerpts the model saw. Judge labels come from "
+              "faithfulness (all claims supported / some / none) or, for 'not covered' answers, from whether the "
+              "excerpts answer the question.", "", "| Judge prompt | Agreement | Disagreements |", "|---|---|---|"]
+        for v in vals:
+            d = json.loads(v.read_text(encoding="utf-8"))
+            dis = ", ".join(f"{x['id']} (user: {x['human']}, judge: {x['judge']})" for x in d["pairs"] if x["human"] != x["judge"])
+            L.append(f"| v{d['prompt_version']} | {d['agree']}/{d['n']} ({d['rate']:.0%}) | {dis or 'none'} |")
+        L += ["", "Split by check: faithfulness agrees on 6/7 answered questions in every version; the refusal check "
+              "(u6, u7, h6) agrees on 2/3 in every version, but on a different item each time.", "",
+              "- v1 -> v2: faithfulness counts paraphrases and direct consequences as supported (only added facts or "
+              "contradictions are unsupported); the refusal check gained 'partly' for excerpts that mention the topic "
+              "in passing (fixes u6); relevancy gained the focus check (u5: 0.82 -> 0.41).",
+              "- v2 -> v3: 'partly' narrowed to mentions of the specific thing asked, because v2 also counted a "
+              "related term (a SQL chain, for h6). That fixed h6 and flipped u6 back.",
+              "- Stopped there: further rewording would only fit these 3 labels. The refusal check is unreliable at "
+              "the 'passing mention' boundary, so it feeds no reported score: not-covered and partial results below "
+              "come from code (did the system say 'not covered'?) plus the behaviour check.",
+              "- h5 stays a disagreement: the judge flags claims the excerpts don't state (the decorator exposes a "
+              "description; the LLM calls invoke; the LLM invokes tools 'automatically' though Video 17 says binding is "
+              "needed). That is stricter than the user's reading, not a prompt bug.",
+              "- The judge flagged the same claims the user did on p5 (the executor sends the query to the agent, not "
+              "the tools), u4 ('change behavior more fundamentally') and p12 (general Pydantic knowledge filling a "
+              "retrieval gap).",
+              "- Caveat: all three versions are measured on the same 10 answers that motivated the changes.", ""]
+    L += ["### Counted in code (no judge)", "", "| Metric | Value |", "|---|---|",
+          f"| Timestamp validity (cited timestamps that resolve to a retrieved excerpt) | {pct(c['timestamp_validity'])} |",
+          f"| Citations on an expected moment (covered questions) | {pct(c['cited_on_target'])} |",
+          f"| Not-covered rate (not-in-playlist questions answered 'not covered') | {pct(c['not_covered_rate'])} |",
+          f"| False refusals (covered questions answered 'not covered', partial excluded) | {pct(c['false_refusals'])} |", "",
+          "### Not-covered and partial questions (scored on behaviour, not faithfulness)", "",
+          "| Question | Type | Expected | Result | Low-confidence flag |", "|---|---|---|---|---|"]
+    for r in rows:
+        if "behaviour" in r:
+            exp = "say not covered" if r["type"] == "not-in-playlist" else "point to the passing mentions"
+            b = r["behaviour"]
+            L.append(f"| {r['id']} {r['question']} | {r['type']} | {exp} | {'pass' if b['pass'] else 'FAIL'}: {b['reason']} | "
+                     f"{'yes' if r.get('low_confidence') else 'no'} |")
+    ans = [r for r in rows if "faithfulness" in r and r["type"] not in ("not-in-playlist", "partial")]
+    L += ["", f"### Judge metrics ({len(ans)} answered covered questions)", "",
+          "| Group | n | Faithfulness | Answer relevancy | Correctness |", "|---|---|---|---|---|"]
+    groups = [("all", ans), ("golden", [r for r in ans if r["set"] == "golden"]), ("held-out", [r for r in ans if r["set"] == "heldout"])]
+    for t in ("fact", "explanation", "tricky-wording", "multi-video"):
+        groups.append((f"type: {t}", [r for r in ans if r["type"] == t]))
+    for lg in ("en", "ur"):
+        groups.append((f"language: {'English' if lg == 'en' else 'Roman Urdu'}", [r for r in ans if r["language"] == lg]))
+    for name, rs in groups:
+        if rs:
+            L.append(f"| {name} | {len(rs)} | {avg(rs, 'faithfulness')[0]} | {avg(rs, 'relevancy')[0]} | {avg(rs, 'correctness')[0]} |")
+    full = sum(1 for r in ans if r["faithfulness"]["score"] >= 0.999)
+    L += ["", f"Fully faithful answers (every claim supported): {full}/{len(ans)}.", "", "### Weakest answers", ""]
+    worst = sorted(ans, key=lambda r: (r["faithfulness"]["score"], r["correctness"]["score"]))[:3]
+    worst += [r for r in sorted(ans, key=lambda r: r["relevancy"]["score"])[:3] if r not in worst][:1]
+    for r in worst:
+        bad = [x["claim"] for x in r["faithfulness"]["claims"] if not x["supported"]]
+        L.append(f"- **{r['id']}** \"{r['question']}\": faithfulness {r['faithfulness']['score']:.2f}, relevancy "
+                 f"{r['relevancy']['score']:.2f}, correctness {r['correctness']['score']:.2f}. "
+                 + (notes.get(r["id"]) or (f"Unsupported: {bad[0]}" if bad else "")))
     return L
 
 

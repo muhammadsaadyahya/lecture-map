@@ -1,12 +1,12 @@
 {
- "u1": "",
- "p12": "",
- "u7": "",
- "p5": "",
- "u5": "",
- "h5": "",
- "u6": "",
- "p13": "",
- "u4": "",
- "h6": ""
+ "u1": "supported",
+ "p12": "partly supported",
+ "u7": "supported",
+ "p5": "partly supported",
+ "u5": "supported",
+ "h5": "supported",
+ "u6": "partly supported",
+ "p13": "supported",
+ "u4": "partly supported",
+ "h6": "supported"
 }

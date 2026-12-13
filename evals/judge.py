@@ -36,6 +36,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "evals"))
 from lecturemap import config  # noqa: E402  (loads .env)
 
 EVALS = ROOT / "evals"
@@ -45,7 +46,7 @@ CACHE = config.DATA / "cache" / "gemini"
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 MIN_INTERVAL_S = 4.0
 _lock, _last = threading.Lock(), [0.0]
-JUDGE_PROMPT_VERSION = 1  # bump when a prompt changes (part of the cache key)
+JUDGE_PROMPT_VERSION = 3  # v2/v3 after validation against 10 human labels (see report)
 
 
 # ---------------------------------------------------------------- judge call (temperature 0, cached)
@@ -105,7 +106,9 @@ def _ctx(contexts: list[str]) -> str:
 FAITHFULNESS = """You check whether an answer is supported by the given lecture transcript excerpts (CONTEXT).
 
 1. Split the ANSWER into short, atomic, standalone factual claims (resolve pronouns; ignore citation markers and filler such as "the video explains").
-2. For each claim decide: is it directly stated in, or can it be directly inferred from, the CONTEXT alone? Outside knowledge does not count, even if the claim is true.
+2. For each claim decide whether the CONTEXT supports it.
+   - Supported: the CONTEXT states it, or it follows directly from what the CONTEXT says. Paraphrases, summaries and obvious consequences count (e.g. if the CONTEXT says a decorator lets the LLM call the function using its type hints, "the decorator exposes the function's input types to the LLM" is supported).
+   - Unsupported: it adds a fact, detail, comparison, reason or recommendation the CONTEXT does not contain, or it contradicts the CONTEXT (e.g. says X is sent to A when the CONTEXT says it is sent to B). Outside knowledge does not count, even if the claim is true.
 
 Return JSON: {{"claims": [{{"claim": "...", "supported": true or false, "reason": "short"}}]}}
 
@@ -120,6 +123,10 @@ ANSWER:
 REFUSAL = """A question-answering system said the topic is NOT covered by these lecture transcript excerpts (CONTEXT).
 Decide whether that refusal is justified: do the excerpts answer the QUESTION?
 
+- "yes": the excerpts answer the question.
+- "partly": the excerpts give part of the answer, or mention the specific thing the question asks about (even briefly, in passing) without explaining it, so a better reply would have pointed to those mentions.
+- "no": the excerpts don't answer it and don't mention the specific thing asked about. Related words alone (e.g. a different tool or feature that shares a keyword with the question) count as "no".
+
 Return JSON: {{"context_answers": "yes" | "partly" | "no", "reason": "short"}}
 
 QUESTION: {question}
@@ -131,6 +138,21 @@ RELEVANCY = """Here is an ANSWER. Write 3 different questions that this answer w
 Also say whether the answer is noncommittal (evasive, vague, "I don't know", or says the topic isn't covered).
 
 Return JSON: {{"questions": ["...", "...", "..."], "noncommittal": true or false}}
+
+ANSWER:
+{answer}"""
+
+FOCUS = """Does the ANSWER address exactly what the QUESTION asks? The REFERENCE answer shows what the question means (use it to resolve names and terms, e.g. which concept a term refers to); do not judge correctness here, only whether the ANSWER is about the same thing.
+- "yes": it answers the question as asked (e.g. for "difference between A and B", it compares A and B).
+- "partly": it answers a related but different question, or only part of it (e.g. compares A with C, or explains only A).
+- "no": it does not address the question.
+
+Return JSON: {{"addresses_question": "yes" | "partly" | "no", "reason": "short"}}
+
+QUESTION: {question}
+
+REFERENCE:
+{reference}
 
 ANSWER:
 {answer}"""
@@ -207,12 +229,21 @@ def refusal(row: dict) -> dict:
     return {"context_answers": v["context_answers"], "reason": v.get("reason", ""), "label": lab}
 
 
+FOCUS_FACTOR = {"yes": 1.0, "partly": 0.5, "no": 0.0}
+
+
 def relevancy(row: dict) -> dict:
+    """Ragas answer relevancy (generated-question similarity) x a focus check. The focus check is our
+    addition: generated questions sit close to the real one in embedding space even when the answer
+    compares the wrong things (u5), so similarity alone cannot catch an answer to the wrong question."""
     v = judge_call(RELEVANCY.format(answer=_clean(row["answer"])))
     if v.get("noncommittal"):
         return {"score": 0.0, "noncommittal": True, "questions": v.get("questions", [])}
     qs = v.get("questions", [])
-    return {"score": sum(_cos(row["question"], q) for q in qs) / len(qs) if qs else None,
+    sim = sum(_cos(row["question"], q) for q in qs) / len(qs) if qs else None
+    f = judge_call(FOCUS.format(question=row["question"], reference=row["expected_answer"], answer=_clean(row["answer"])))
+    return {"score": None if sim is None else sim * FOCUS_FACTOR[f["addresses_question"]], "similarity": sim,
+            "addresses_question": f["addresses_question"], "focus_reason": f.get("reason", ""),
             "noncommittal": False, "questions": qs}
 
 
@@ -240,7 +271,9 @@ def behaviour(row: dict) -> dict:
 
 
 def judge_row(row: dict) -> dict:
-    out = {"id": row["id"], "set": row["set"], "type": row["type"], "language": row["language"]}
+    out = {"id": row["id"], "set": row["set"], "type": row["type"], "language": row["language"],
+           "question": row["question"], "not_covered": row["not_covered"], "low_confidence": row.get("low_confidence"),
+           "stats": row["stats"], "n_citations": len(row["citations"]), "cited_on_target": row["cited_on_target"]}
     if row["type"] in ("not-in-playlist", "partial"):
         out["behaviour"] = behaviour(row)
         if not row["not_covered"]:  # still record faithfulness of whatever it said
@@ -271,7 +304,8 @@ def run() -> Path:
               f"rel={j.get('relevancy', {}).get('score')} corr={j.get('correctness', {}).get('score')} "
               f"beh={j.get('behaviour', {}).get('pass')} ref={j.get('refusal', {}).get('label')}", flush=True)
     out = EVALS / "answers" / f"judged_{dt.datetime.now():%Y-%m-%d_%H%M}.json"
-    out.write_text(json.dumps({"answers_file": src.name, "judge_provider": JUDGE_PROVIDER, "judge_model": JUDGE_MODEL,
+    from generation import counted
+    out.write_text(json.dumps({"counted": counted(rows), "answers_file": src.name, "judge_provider": JUDGE_PROVIDER, "judge_model": JUDGE_MODEL,
                                "answer_model": json.loads(src.read_text(encoding="utf-8")).get("model"), "judge_temperature": 0,
                                "prompt_version": JUDGE_PROMPT_VERSION, "rows": judged}, indent=1, ensure_ascii=False),
                    encoding="utf-8")
@@ -322,6 +356,8 @@ def agreement() -> dict:
     agree = sum(h == j for _, h, j in pairs)
     res = {"n": len(pairs), "agree": agree, "rate": agree / len(pairs) if pairs else None,
            "pairs": [{"id": q, "human": h, "judge": j} for q, h, j in pairs]}
+    res["prompt_version"] = JUDGE_PROMPT_VERSION
+    (EVALS / "answers" / f"judge_validation_v{JUDGE_PROMPT_VERSION}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     print(json.dumps(res, indent=1))
     return res
 

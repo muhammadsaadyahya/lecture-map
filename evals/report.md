@@ -172,3 +172,73 @@ Setup: app/final, not-covered floor 0.50 (hard refusal at the time).
 | h5 What does the @tool decorator do? | fact | 1.00 | 1.00 | 1.00 | 10 | 0.597 |
 | h6 How do I build a text-to-SQL agent that queries my Postgres database? | not-in-playlist | | | | 0 (refused) | 0.434 |
 
+
+## Answer quality (Phase 7)
+
+Answers: openai/gpt-oss-120b on Groq (reasoning effort low), 6 retrieved excerpts per question, citations verified in code. Judge: qwen/qwen3.8-27b on Groq, temperature 0, prompt v3, every verdict cached (re-runs are reproducible). The judge and the answering model are different models from different families.
+
+**Judge change.** The plan was Gemini as judge. Its free tier allows 20 requests per model per day and a full run needs about 110, so the judge moved to Qwen on Groq (separate quota, 1000 requests a day). Gemini stays selectable (JUDGE_PROVIDER=gemini).
+
+**Metrics: Ragas-style, own implementation** (no Ragas install). Faithfulness = share of the answer's atomic claims supported by the retrieved excerpts. Answer relevancy = mean cosine (local MiniLM) between the question and 3 questions the judge writes from the answer, multiplied by a focus check (1 / 0.5 / 0 for answers the question / a related one / not at all); the focus check is our addition, because similarity alone scored an answer to the wrong comparison (u5) at 0.82. Correctness = 0.75 x F1 of answer vs reference statements (TP / FP / FN) + 0.25 x cosine(answer, reference).
+
+### Judge validation (10 answers labelled by the user)
+
+The user labelled 10 answers (good, partly wrong and not-covered cases) as supported / partly supported / unsupported, reading only the excerpts the model saw. Judge labels come from faithfulness (all claims supported / some / none) or, for 'not covered' answers, from whether the excerpts answer the question.
+
+| Judge prompt | Agreement | Disagreements |
+|---|---|---|
+| v1 | 8/10 (80%) | h5 (user: supported, judge: partly supported), u6 (user: partly supported, judge: supported) |
+| v2 | 8/10 (80%) | h5 (user: supported, judge: partly supported), h6 (user: supported, judge: partly supported) |
+| v3 | 8/10 (80%) | h5 (user: supported, judge: partly supported), u6 (user: partly supported, judge: supported) |
+
+Split by check: faithfulness agrees on 6/7 answered questions in every version; the refusal check (u6, u7, h6) agrees on 2/3 in every version, but on a different item each time.
+
+- v1 -> v2: faithfulness counts paraphrases and direct consequences as supported (only added facts or contradictions are unsupported); the refusal check gained 'partly' for excerpts that mention the topic in passing (fixes u6); relevancy gained the focus check (u5: 0.82 -> 0.41).
+- v2 -> v3: 'partly' narrowed to mentions of the specific thing asked, because v2 also counted a related term (a SQL chain, for h6). That fixed h6 and flipped u6 back.
+- Stopped there: further rewording would only fit these 3 labels. The refusal check is unreliable at the 'passing mention' boundary, so it feeds no reported score: not-covered and partial results below come from code (did the system say 'not covered'?) plus the behaviour check.
+- h5 stays a disagreement: the judge flags claims the excerpts don't state (the decorator exposes a description; the LLM calls invoke; the LLM invokes tools 'automatically' though Video 17 says binding is needed). That is stricter than the user's reading, not a prompt bug.
+- The judge flagged the same claims the user did on p5 (the executor sends the query to the agent, not the tools), u4 ('change behavior more fundamentally') and p12 (general Pydantic knowledge filling a retrieval gap).
+- Caveat: all three versions are measured on the same 10 answers that motivated the changes.
+
+### Counted in code (no judge)
+
+| Metric | Value |
+|---|---|
+| Timestamp validity (cited timestamps that resolve to a retrieved excerpt) | 100% (63/63) |
+| Citations on an expected moment (covered questions) | 86% (51/59) |
+| Not-covered rate (not-in-playlist questions answered 'not covered') | 100% (5/5) |
+| False refusals (covered questions answered 'not covered', partial excluded) | 0% (0/28) |
+
+### Not-covered and partial questions (scored on behaviour, not faithfulness)
+
+| Question | Type | Expected | Result | Low-confidence flag |
+|---|---|---|---|---|
+| u6 What is computer vision? | partial | point to the passing mentions | FAIL: refused outright instead of pointing to the passing mentions | yes |
+| u7 How do I deploy a LangChain app to AWS Lambda? | not-in-playlist | say not covered | pass: system answered 'not covered' | no |
+| p19 How do I trace and debug my chains with LangSmith? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
+| p20 How do I build a GraphRAG system with a knowledge graph in Neo4j? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
+| p21 How do I serve my chain as an API with FastAPI and stream the tokens? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
+| h6 How do I build a text-to-SQL agent that queries my Postgres database? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
+
+### Judge metrics (28 answered covered questions)
+
+| Group | n | Faithfulness | Answer relevancy | Correctness |
+|---|---|---|---|---|
+| all | 28 | 0.94 | 0.71 | 0.68 |
+| golden | 23 | 0.95 | 0.72 | 0.69 |
+| held-out | 5 | 0.90 | 0.66 | 0.68 |
+| type: fact | 6 | 0.89 | 0.80 | 0.61 |
+| type: explanation | 10 | 0.91 | 0.68 | 0.75 |
+| type: tricky-wording | 3 | 1.00 | 0.84 | 0.66 |
+| type: multi-video | 9 | 0.98 | 0.64 | 0.67 |
+| language: English | 22 | 0.96 | 0.73 | 0.70 |
+| language: Roman Urdu | 6 | 0.86 | 0.63 | 0.61 |
+
+Fully faithful answers (every claim supported): 24/28.
+
+### Weakest answers
+
+- **p12** "TypedDict aur Pydantic mein kya farq hai, kab kaunsa use karein?": faithfulness 0.14, relevancy 0.65, correctness 0.71. Cause: retrieval missed the 1:02:58 moment where the teacher says when to use which, so the answer filled the gap with general Pydantic knowledge (user review agrees: partly supported).
+- **h5** "What does the @tool decorator do?": faithfulness 0.50, relevancy 0.79, correctness 0.55. Cause: judge stricter than the user (who labelled it supported): it flags 'exposes the description', 'the LLM calls invoke' and 'automatically' as not stated in the excerpts.
+- **u4** "RAG vs fine-tuning, when should I use which?": faithfulness 0.78, relevancy 0.56, correctness 0.63. Cause: adds a recommendation no excerpt makes ('choose fine-tuning when you need to change behavior more fundamentally / modify internal weights'), confirmed by the user.
+- **u5** "structured output aur output parser mein kya farq hai?": faithfulness 1.00, relevancy 0.41, correctness 0.47. Cause: faithful but answers the wrong question: compares output parsers with StructuredOutputParser instead of with_structured_output vs output parsers (user review); the focus check catches it.

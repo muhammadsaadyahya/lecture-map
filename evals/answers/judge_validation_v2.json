@@ -1,0 +1,58 @@
+{
+ "n": 10,
+ "agree": 8,
+ "rate": 0.8,
+ "pairs": [
+  {
+   "id": "u1",
+   "human": "supported",
+   "judge": "supported"
+  },
+  {
+   "id": "p12",
+   "human": "partly supported",
+   "judge": "partly supported"
+  },
+  {
+   "id": "u7",
+   "human": "supported",
+   "judge": "supported"
+  },
+  {
+   "id": "p5",
+   "human": "partly supported",
+   "judge": "partly supported"
+  },
+  {
+   "id": "u5",
+   "human": "supported",
+   "judge": "supported"
+  },
+  {
+   "id": "h5",
+   "human": "supported",
+   "judge": "partly supported"
+  },
+  {
+   "id": "u6",
+   "human": "partly supported",
+   "judge": "partly supported"
+  },
+  {
+   "id": "p13",
+   "human": "supported",
+   "judge": "supported"
+  },
+  {
+   "id": "u4",
+   "human": "partly supported",
+   "judge": "partly supported"
+  },
+  {
+   "id": "h6",
+   "human": "supported",
+   "judge": "partly supported"
+  }
+ ],
+ "prompt_version": 2
+}
