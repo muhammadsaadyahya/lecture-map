@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "matching": "a retrieved chunk is relevant if same video and it overlaps an expected moment or starts within 30 s of it",
  "items": [
   {
@@ -75,7 +75,7 @@
      "video_id": "X0btK9X0Xnk",
      "start": 3407,
      "end": 3531,
-     "note": "closing RAG vs fine-tuning comparison"
+     "note": "direct comparison: fine-tuning must be redone for new information; RAG only embeds the new documents"
     }
    ],
    "expected_answer": "Fine-tuning retrains a pretrained LLM on a small domain-specific dataset; it is costly, needs AI expertise, and must be redone whenever the data changes. RAG instead retrieves relevant external data into the prompt at question time, so it suits private or frequently changing knowledge.",
@@ -200,7 +200,7 @@
    ],
    "expected_answer": "It returns its input unchanged. It is useful inside a RunnableParallel to keep the original output flowing alongside another branch that processes it.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p2",
@@ -216,7 +216,13 @@
    ],
    "expected_answer": "load() loads every document into memory at once and returns a list; lazy_load() returns a generator that loads one document at a time, which is better for many or large files.",
    "source": "proposed",
-   "verified": false
+   "verified": true,
+   "best_moment": {
+    "video_id": "bL92ALSZ2Cg",
+    "start": 2233,
+    "end": 2277,
+    "note": "eager vs lazy loading explained"
+   }
   },
   {
    "id": "p3",
@@ -232,7 +238,7 @@
    ],
    "expected_answer": "Not exactly. A vector store stores vectors and does similarity search; a vector database is a vector store plus database features (distributed, backups, concurrency, security). Every vector database is a vector store, but not every vector store is a database.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p4",
@@ -248,7 +254,7 @@
    ],
    "expected_answer": "ReAct (Reasoning + Acting): the agent loops through thought, action (a tool call) and observation until it can give the final answer.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p5",
@@ -264,7 +270,7 @@
    ],
    "expected_answer": "The agent decides the next step (thought and which tool to use); the AgentExecutor runs the loop: it executes the chosen tool, feeds the observation back to the agent, and repeats until a final answer.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p6",
@@ -280,7 +286,7 @@
    ],
    "expected_answer": "It is a slot inside a ChatPromptTemplate where a list of messages, such as stored chat history, is inserted at runtime.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p7",
@@ -296,7 +302,7 @@
    ],
    "expected_answer": "Use DirectoryLoader with a glob pattern such as '*.pdf' and PyPDFLoader as the loader class.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p8",
@@ -310,7 +316,7 @@
      "end": 1783
     }
    ],
-   "expected_answer": "Not well: PyPDFLoader suits mostly-text PDFs. For scanned images the video recommends UnstructuredPDFLoader or the Amazon Textract PDF loader; PDFPlumberLoader is for extracting tables, PyMuPDF for complex layouts.",
+   "expected_answer": "Not well. For scanned PDFs use UnstructuredPDFLoader or the Amazon Textract PDF loader; PDFPlumberLoader is for tables.",
    "source": "proposed",
    "verified": true
   },
@@ -369,7 +375,7 @@
    ],
    "expected_answer": "LCEL (LangChain Expression Language) is a declarative way to connect runnables with |, so a | b | c replaces RunnableSequence(a, b, c).",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p11",
@@ -392,7 +398,7 @@
    ],
    "expected_answer": "Use with_structured_output with a JSON schema (for models that support it), or a JsonOutputParser with any model, adding its format instructions to the prompt.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p12",
@@ -409,7 +415,7 @@
    ],
    "expected_answer": "TypedDict sirf type hints deta hai, validation nahi. Pydantic data validation, default values aur type conversion deta hai. Jab validation ya defaults chahiye to Pydantic, warna simple Python-only cases mein TypedDict.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p13",
@@ -420,12 +426,13 @@
     {
      "video_id": "YcAYmIFtA0o",
      "start": 1942,
-     "end": 2200
+     "end": 2340,
+     "note": "download, ollama --version, ollama pull (37:06), ollama run llama3.2:1b (38:42)"
     }
    ],
-   "expected_answer": "Ollama website se install karo, phir terminal mein `ollama run <model>` likho; model download hokar chat shuru ho jati hai.",
+   "expected_answer": "Download Ollama from its website, then ollama pull <model> to download a model and ollama run <model> to run it (or just ollama run, which pulls automatically).",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p14",
@@ -441,7 +448,13 @@
    ],
    "expected_answer": "Text ko meaning ke basis par todna: sentences ke embeddings compare karke jahan similarity achanak girti hai wahan naya chunk shuru hota hai (SemanticChunker, abhi experimental).",
    "source": "proposed",
-   "verified": false
+   "verified": true,
+   "best_moment": {
+    "video_id": "SEWS9P4ODmc",
+    "start": 3044,
+    "end": 3192,
+    "note": "semantic splitter explained (range opens with a recap)"
+   }
   },
   {
    "id": "p15",
@@ -476,7 +489,7 @@
    ],
    "expected_answer": "LLM calls are stateless, so keep a chat history (a list of human/AI/system messages) and send it with every call, e.g. through a MessagesPlaceholder in the prompt.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p16",
@@ -485,20 +498,26 @@
    "type": "multi-video",
    "expected_moments": [
     {
-     "video_id": "HdcLE8JuMrA",
-     "start": 2280,
-     "end": 2401
-    },
-    {
      "video_id": "3TGqlQxpuU0",
      "start": 167,
      "end": 349,
      "note": "error correction about temperature"
+    },
+    {
+     "video_id": "HdcLE8JuMrA",
+     "start": 2280,
+     "end": 2401
     }
    ],
    "expected_answer": "It controls randomness: near 0 is deterministic and predictable, higher values (around 1.5) are random and creative. Low values (0-0.3) suit factual or code tasks.",
    "source": "proposed",
-   "verified": false
+   "verified": true,
+   "best_moment": {
+    "video_id": "3TGqlQxpuU0",
+    "start": 190,
+    "end": 300,
+    "note": "corrects the earlier explanation, demonstrates 0 vs 1.5"
+   }
   },
   {
    "id": "p17",
@@ -514,7 +533,7 @@
    ],
    "expected_answer": "A toolkit is a collection of related tools bundled together (for example several Google Drive tools) for convenience and reuse.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p18",
@@ -530,7 +549,7 @@
    ],
    "expected_answer": "Vague queries retrieve poor results. The multi-query retriever uses an LLM to rewrite the query into several different queries, retrieves for each, and merges the results.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p19",
@@ -540,7 +559,7 @@
    "expected_moments": [],
    "expected_answer": "Not covered in this playlist.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p20",
@@ -550,7 +569,7 @@
    "expected_moments": [],
    "expected_answer": "Not covered in this playlist.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p21",
@@ -560,7 +579,7 @@
    "expected_moments": [],
    "expected_answer": "Not covered in this playlist.",
    "source": "proposed",
-   "verified": false,
+   "verified": true,
    "distractors": [
     {
      "video_id": "y5EmRr1O1h4",
@@ -583,5 +602,7 @@
    ],
    "expected_behaviour": "Refuse. Fail if it answers from the Pydantic/FastAPI mentions in Video 5."
   }
- ]
+ ],
+ "verified_by_user": "2026-12-14",
+ "best_moment_note": "best_moment marks the single best place to watch; metrics still count every expected moment"
 }
