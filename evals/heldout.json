@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "note": "Held-out set. Written 2026-12-14 BEFORE retrieval tuning; never used in a tuning run. Scored once with the final setup. Moments found with evals/tools/peek.py (transcript grep), not with the retriever.",
+ "matching": "same as golden.json",
+ "verified_by_user": false,
+ "items": [
+  {"id": "h1", "type": "multi-video", "language": "en",
+   "question": "How do I run two chains at the same time and combine their outputs?",
+   "expected_moments": [
+    {"video_id": "5hjrPILA3-8", "start": 1182, "end": 1830, "note": "Video 7 parallel chain: notes + quiz from one text, RunnableParallel, merge chain (19:42-30:30)"},
+    {"video_id": "47nc0n-e4_w", "start": 900, "end": 1310, "note": "Video 9 RunnableParallel chapter: tweet + LinkedIn post, output is a dict (15:00-21:50)"},
+    {"video_id": "J5_-l7WIO_w", "start": 1621, "end": 1725, "note": "Video 15 YouTube chatbot builds its parallel chain with RunnableParallel (27:01-28:45)"}],
+   "expected_answer": "Use RunnableParallel: give it a dict of named chains; each gets the same input and runs independently, and the outputs come back as a dict. Pipe that into a merge chain (prompt | model | parser) to combine them.",
+   "type_note": "crosses Video 7, 9, 15"},
+  {"id": "h2", "type": "multi-video", "language": "en",
+   "question": "How can I write if-else logic inside a LangChain chain?",
+   "expected_moments": [
+    {"video_id": "5hjrPILA3-8", "start": 1956, "end": 3090, "note": "Video 7 conditional chain: sentiment classify, then RunnableBranch with (condition, chain) tuples + default (32:36-51:30)"},
+    {"video_id": "47nc0n-e4_w", "start": 2395, "end": 3007, "note": "Video 9 RunnableBranch chapter: 'if else statement of LangChain', >500 words -> summarise (39:55-50:07)"}],
+   "expected_answer": "Use RunnableBranch: pass (condition, runnable) tuples checked in order, plus a default runnable at the end (like if / elif / else). Video 7 branches on sentiment; Video 9 summarises a report only if it's over 500 words."},
+  {"id": "h3", "type": "explanation", "language": "ur",
+   "question": "Kisi website ka content LangChain mein kaise load karte hain?",
+   "expected_moments": [
+    {"video_id": "bL92ALSZ2Cg", "start": 2539, "end": 2977, "note": "Video 10 WebBaseLoader chapter (42:19-49:37)"}],
+   "expected_answer": "Use WebBaseLoader with the page URL. It fetches the page with requests and parses the HTML with BeautifulSoup into text. Works best for static pages (blogs, news); JavaScript-heavy pages need something like SeleniumURLLoader."},
+  {"id": "h4", "type": "explanation", "language": "ur",
+   "question": "RecursiveCharacterTextSplitter kaise kaam karta hai?",
+   "expected_moments": [
+    {"video_id": "SEWS9P4ODmc", "start": 1411, "end": 2345, "note": "Video 11 text-structure based splitting: separators paragraph > line > word > character, demo with chunk_size 100/300/500 (23:31-39:05)"}],
+   "expected_answer": "It tries separators in order: paragraphs (\\n\\n), then lines (\\n), then words (space), then characters, so chunks fit chunk_size without cutting text mid-sentence where possible. It's the most commonly used splitter."},
+  {"id": "h5", "type": "fact", "language": "en",
+   "question": "What does the @tool decorator do?",
+   "expected_moments": [
+    {"video_id": "etnLX7m2MiA", "start": 1256, "end": 1865, "note": "Video 16 custom tools: function + type hints + docstring, then @tool (20:56-31:05)"}],
+   "best_moment": {"video_id": "etnLX7m2MiA", "start": 1520, "end": 1586, "note": "25:20-26:26"},
+   "expected_answer": "It turns a plain Python function (with type hints and a docstring) into a LangChain tool the LLM can call. Three steps: write the function, add type hints, put @tool on top."},
+  {"id": "h6", "type": "not-in-playlist", "language": "en",
+   "question": "How do I build a text-to-SQL agent that queries my Postgres database?",
+   "expected_moments": [],
+   "distractors": [{"video_id": "u3b-W1NgYa4", "start": 1546, "end": 1568, "note": "Video 8 only names the old SQL database chain in passing (25:46)"}],
+   "expected_answer": "Not covered in this playlist."}
+ ]
+}
