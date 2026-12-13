@@ -74,7 +74,20 @@ export type Answer = {
 /** Anything the player can open: a search moment or an answer citation. */
 export type Playable = { video_id: string; video_no: number; title: string; start: number; youtube_url: string }
 
+export type TopicSpan = {
+  start: number; end: number; peak: number; chapter: string; kind: 'main' | 'mention'
+  snippet_en: string | null; snippet_start: number
+}
+export type TopicVideo = {
+  video_id: string; video_no: number; series_no: number | null; title: string; duration: number
+  embeddable: boolean; youtube_url: string; best: number
+  segments: { start: number; end: number; s: number }[]
+  spans: TopicSpan[]
+}
+export type TopicMapData = { topic: string; low_confidence: boolean; videos: TopicVideo[]; counts: { main: number; mention: number } }
+
 export const getCatalog = () => call<Catalog>('/videos')
+export const getTopicMap = (topic: string) => call<TopicMapData>('/topic-map', { topic })
 export const askQuestion = (question: string, video_id: string | null) =>
   call<Answer>('/ask', { question, video_id })
 export const searchMoments = (query: string, video_id: string | null) =>

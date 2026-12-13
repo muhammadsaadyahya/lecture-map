@@ -55,9 +55,17 @@ SYSTEM = """You answer questions about a Hindi/Urdu lecture playlist (CampusX, "
 Rules:
 - Use only facts stated in the SOURCES. No outside knowledge, no guessing.
 - After each sentence or point, cite the source it came from exactly like [Video 12 @ 27:44], copying a label and a time from the SOURCES list. Never invent labels or times.
-- If the SOURCES do not answer the question, reply with exactly: NOT_COVERED
+- Decide in this order:
+  1. If the SOURCES explain it, answer from them.
+  2. Otherwise, if the SOURCES name or touch on the specific thing asked about without explaining it (e.g. a sentence that only says it exists or is a field), do not explain it from your own knowledge. Reply with one short sentence that starts "{mention_lead}", then list those moments with a few words on what is said at each, each cited in square brackets exactly like [Video 12 @ 27:44] (no bold).
+  3. Only if the specific thing asked about appears nowhere in the SOURCES, reply with exactly: NOT_COVERED. Related words, or a different tool or feature that shares a keyword with the question (e.g. S3 for a question about Lambda), are not a mention.
 - {lang_rule}
 - Keep it short: 2-5 sentences, or a few bullet points. Plain text, no headings."""
+
+MENTION_LEAD = {
+    "en": "The playlist doesn't explain this, but it's mentioned at",
+    "ur": "Playlist mein yeh explain nahi kiya gaya, lekin iska zikr yahan hai:",
+}
 
 LANG_RULE = {
     "en": "Answer in clear English.",
@@ -91,6 +99,26 @@ def format_sources(sources: list[dict]) -> str:
 
 _CITE_GROUP = re.compile(r"\[([^\[\]]*?@[^\[\]]*?)\]")
 _CITE_ONE = re.compile(r"(Video\s+\d+|Intro\s+\d|Bonus)\s*@\s*(\d{1,3}:\d{2}(?::\d{2})?)", re.I)
+
+
+_BOLD_CITE = re.compile(r"\*\*\s*((?:Video\s+\d+|Intro\s+\d|Bonus)\s*@\s*\d{1,3}:\d{2}[^*\n]*?)\s*\*\*", re.I)
+_NO_NUMBER = re.compile(r"\[\s*Video\s+(\d{1,3}:\d{2}(?::\d{2})?)([^\[\]]*)\]", re.I)
+
+
+def normalise_citations(text: str, sources: list[dict]) -> str:
+    """Repair citation formatting slips before verification (verification still checks every time):
+    - non-breaking hyphens / narrow spaces -> plain ones
+    - **Bonus @ 42:01-43:01** (bold, no brackets) -> [Bonus @ 42:01-43:01]
+    - [Video 32:51-33:50] (number missing) -> [Video N @ 32:51] only if exactly one source contains that time
+    """
+    text = text.translate(str.maketrans({"\u2011": "-", "\u2010": "-", "\u202f": " ", "\u00a0": " "}))
+    text = _BOLD_CITE.sub(lambda m: f"[{m.group(1).strip()}]", text)
+
+    def fix(m):
+        sec = parse_clock(m.group(1))
+        fits = {s["label"] for s in sources if s["start"] - TOLERANCE_S <= sec <= s["end"] + TOLERANCE_S}
+        return f"[{fits.pop()} @ {m.group(1)}]" if len(fits) == 1 else m.group(0)
+    return _NO_NUMBER.sub(fix, text)
 
 
 def verify_citations(text: str, sources: list[dict]) -> tuple[str, list[dict], dict]:
@@ -156,11 +184,14 @@ def ask(question: str, video_id: str | None = None, with_contexts: bool = False)
         return {**base, "answer": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": [],
                 "stats": {"cited": 0, "valid": 0, "dropped": 0, "dropped_items": []}}
 
-    raw = chat(
-        [{"role": "system", "content": SYSTEM.format(lang_rule=LANG_RULE[lang])},
-         {"role": "user", "content": f"SOURCES:\n\n{format_sources(sources)}\n\nQUESTION: {question}"}],
-        model=ANSWER_MODEL, max_tokens=1500, reasoning_effort="low", purpose="answer",
-    ).strip()
+    msgs = [{"role": "system", "content": SYSTEM.format(lang_rule=LANG_RULE[lang], mention_lead=MENTION_LEAD[lang])},
+            {"role": "user", "content": f"SOURCES:\n\n{format_sources(sources)}\n\nQUESTION: {question}"}]
+    raw = chat(msgs, model=ANSWER_MODEL, max_tokens=1500, reasoning_effort="low", purpose="answer").strip()
+    if raw.upper().startswith(NOT_COVERED) or not raw:
+        # Low effort tends to shortcut to NOT_COVERED and miss passing mentions (u6); refusals are rare,
+        # so only they get a second look at medium effort.
+        raw = chat(msgs, model=ANSWER_MODEL, max_tokens=3000, reasoning_effort="medium",
+                   purpose="answer-recheck").strip()
 
     # gpt-oss often cites with full-width brackets 【Video 12 @ 27:44】; normalise before checking
     raw = raw.translate(str.maketrans({"【": "[", "】": "]", "［": "[", "］": "]", "：": ":", "–": "-", "—": "-"}))
@@ -168,10 +199,13 @@ def ask(question: str, video_id: str | None = None, with_contexts: bool = False)
         return {**base, "answer": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": [],
                 "stats": {"cited": 0, "valid": 0, "dropped": 0, "dropped_items": []}, "raw": raw}
 
+    raw = normalise_citations(raw, sources)
     if re.search(r"[ऀ-ॿ]", raw):  # audience can't read Devanagari
         raw = romanize(raw)
     text, citations, stats = verify_citations(raw, sources)
     if not citations:  # nothing verifiable: refuse rather than show an ungrounded answer
         return {**base, "answer": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": [],
                 "stats": stats, "raw": raw}
-    return {**base, "answer": text, "not_covered": False, "citations": citations, "stats": stats, "raw": raw}
+    mentions_only = text.lower().startswith(MENTION_LEAD[lang].lower()[:30])
+    return {**base, "answer": text, "not_covered": False, "mentions_only": mentions_only,
+            "citations": citations, "stats": stats, "raw": raw}

@@ -44,12 +44,13 @@ def generate() -> Path:
             "question": it["question"], "expected_answer": it.get("expected_answer", ""),
             "expected_behaviour": it.get("expected_behaviour", ""),
             "covered": bool(it["expected_moments"]), "answer": r["answer"], "not_covered": r["not_covered"],
+            "mentions_only": r.get("mentions_only", False),
             "low_confidence": r.get("low_confidence"), "top_cos": r.get("top_cos"),
             "answer_language": r["language"], "contexts": r.get("contexts", []),
             "citations": [{k: c.get(k) for k in ("n", "label", "video_id", "start", "end")} for c in cites],
             "stats": r["stats"], "cited_on_target": sum(on_target), "seconds": round(time.time() - t0, 1),
         })
-        print(f"{it['id']:4} {'NC ' if r['not_covered'] else 'ok '} cites {r['stats'].get('valid', 0)}/"
+        print(f"{it['id']:4} {'NC ' if r['not_covered'] else ('MEN' if r.get('mentions_only') else 'ok ')} cites {r['stats'].get('valid', 0)}/"
               f"{r['stats'].get('cited', 0)} on-target {sum(on_target)} low={r.get('low_confidence')}", flush=True)
     path = OUT / f"answers_{dt.datetime.now():%Y-%m-%d_%H%M}.json"
     path.write_text(json.dumps({"model": rows and __import__("lecturemap.answer", fromlist=["x"]).ANSWER_MODEL,

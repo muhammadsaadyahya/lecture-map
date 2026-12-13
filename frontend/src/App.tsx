@@ -1,16 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
-import { askQuestion, clock, getCatalog, searchMoments, shortTitle, videoLabel, type Answer, type Catalog, type Moment, type Playable } from './api'
+import { askQuestion, clock, getCatalog, getTopicMap, searchMoments, shortTitle, videoLabel, type Answer, type Catalog, type Moment, type Playable, type TopicMapData } from './api'
 import { AnswerNote } from './AnswerNote'
 import { Player, type PlayerHandle } from './Player'
+import { TopicMap } from './TopicMap'
 
 const EXAMPLES = ['What does a retriever do?', 'vector store aur vector database mein farq', 'How does RAG work?']
 
+function useNarrow(query = '(max-width: 900px)') {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const on = () => setNarrow(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [query])
+  return narrow
+}
+
 export default function App() {
+  const narrow = useNarrow()
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<string>('')
   const [moments, setMoments] = useState<Moment[] | null>(null)
   const [weak, setWeak] = useState(false)
+  const [map, setMap] = useState<TopicMapData | null>(null)
   const [asked, setAsked] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,6 +59,10 @@ export default function App() {
     askQuestion(text, scope || null)
       .then((a) => { if (runId.current === id) setAnswer({ status: 'done', answer: a }) })
       .catch((e) => { if (runId.current === id) setAnswer({ status: 'error', message: (e as Error).message }) })
+    setMap(null)
+    if (!scope) {  // the map is about the whole course; a one-video search doesn't need it
+      getTopicMap(text).then((m) => { if (runId.current === id) setMap(m) }).catch(() => {})
+    }
     try {
       const r = await searchMoments(text, scope || null)
       setMoments(r.moments)
@@ -121,6 +139,8 @@ export default function App() {
 
           {answer && moments && <AnswerNote state={answer} onPlay={play} />}
 
+          {narrow && map && moments && <TopicMap map={map} onPlay={play} now={now} />}
+
           {moments && (
             <div className="results" aria-live="polite">
               <h2 className="results-head">
@@ -191,6 +211,7 @@ export default function App() {
               </p>
             </div>
           ) : null}
+          {!narrow && map && moments && <TopicMap map={map} onPlay={play} now={now} />}
         </aside>
       </main>
 

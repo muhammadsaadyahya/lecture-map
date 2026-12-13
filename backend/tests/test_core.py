@@ -127,3 +127,14 @@ def test_split_camel_keeps_product_names():
     assert split_camel(q, "split") == "recursive character text splitter vs LangChain typed dict"
     assert split_camel(q, "append").startswith("RecursiveCharacterTextSplitter recursive character text splitter vs LangChain")
     assert split_camel(q, "off") == q
+
+
+def test_normalise_citations_bold_and_missing_number():
+    from lecturemap.answer import normalise_citations
+    srcs = [{"label": "Bonus", "start": 2521.0, "end": 2581.0}, {"label": "Video 6", "start": 1971.0, "end": 2030.0},
+            {"label": "Video 9", "start": 1971.0, "end": 2030.0}, {"label": "Video 4", "start": 244.0, "end": 304.0}]
+    out = normalise_citations("- **Bonus @ 42:01\u201143:01** - vision", srcs)
+    assert out == "- [Bonus @ 42:01-43:01] - vision"
+    assert normalise_citations("x [Video 4:04-5:04].", srcs) == "x [Video 4 @ 4:04]."
+    # ambiguous (two sources contain 32:51): left alone, so verification drops it
+    assert normalise_citations("y [Video 32:51-33:50]", srcs) == "y [Video 32:51-33:50]"

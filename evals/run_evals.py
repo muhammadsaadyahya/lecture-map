@@ -442,6 +442,13 @@ def render_generation() -> list[str]:
         L.append(f"- **{r['id']}** \"{r['question']}\": faithfulness {r['faithfulness']['score']:.2f}, relevancy "
                  f"{r['relevancy']['score']:.2f}, correctness {r['correctness']['score']:.2f}. "
                  + (notes.get(r["id"]) or (f"Unsupported: {bad[0]}" if bad else "")))
+    L += ["", "### Known retrieval issues (left as is, not tuned further)", "",
+          "- **p12** (TypedDict vs Pydantic, Roman Urdu): retrieval misses the 1:02:58 moment where the teacher says "
+          "when to use which, so the answer falls back on general Pydantic knowledge (faithfulness drops).",
+          "- **u5** (structured output vs output parser, Roman Urdu): 'structured output' retrieves StructuredOutputParser "
+          "material instead of with_structured_output, so the answer compares the wrong pair (relevancy drops).",
+          "Both are Roman Urdu questions, the known weak spot. Fixing them means retrieval changes, which would need a "
+          "new round of golden-set tuning and a fresh held-out set."]
     return L
 
 

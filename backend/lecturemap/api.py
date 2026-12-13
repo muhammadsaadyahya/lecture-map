@@ -86,3 +86,16 @@ def ask(body: AskIn):
         c["youtube_url"] = f"https://www.youtube.com/watch?v={c['video_id']}&t={int(c['start'])}s"
     r.pop("raw", None)  # model output before verification stays server-side
     return r
+
+
+class TopicIn(BaseModel):
+    topic: str = Field(min_length=2, max_length=120)
+
+
+@app.post("/topic-map")
+def topic_map(body: TopicIn):
+    from .topic_map import topic_map as build
+    m = build(body.topic)
+    for v in m["videos"]:
+        v["youtube_url"] = f"https://www.youtube.com/watch?v={v['video_id']}"
+    return m
