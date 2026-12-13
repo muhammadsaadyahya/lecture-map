@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "matching": "a retrieved chunk is relevant if same video and it overlaps an expected moment or starts within 30 s of it",
  "items": [
   {
@@ -70,6 +70,12 @@
      "start": 1728,
      "end": 2319,
      "note": "fine-tuning in the GenAI roadmap"
+    },
+    {
+     "video_id": "X0btK9X0Xnk",
+     "start": 3407,
+     "end": 3531,
+     "note": "closing RAG vs fine-tuning comparison"
     }
    ],
    "expected_answer": "Fine-tuning retrains a pretrained LLM on a small domain-specific dataset; it is costly, needs AI expertise, and must be redone whenever the data changes. RAG instead retrieves relevant external data into the prompt at question time, so it suits private or frequently changing knowledge.",
@@ -304,9 +310,9 @@
      "end": 1783
     }
    ],
-   "expected_answer": "Not well: PyPDFLoader suits text-based PDFs. LangChain has other PDF loaders for scanned or complex PDFs (e.g. PDFPlumberLoader for tables, unstructured/OCR-based loaders for scanned images).",
+   "expected_answer": "Not well: PyPDFLoader suits mostly-text PDFs. For scanned images the video recommends UnstructuredPDFLoader or the Amazon Textract PDF loader; PDFPlumberLoader is for extracting tables, PyMuPDF for complex layouts.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p9",
@@ -325,11 +331,22 @@
      "start": 2802,
      "end": 2860,
      "note": "embedding chunks during RAG indexing"
+    },
+    {
+     "video_id": "HdcLE8JuMrA",
+     "start": 256,
+     "end": 369,
+     "note": "what are models: embedding models"
+    },
+    {
+     "video_id": "HdcLE8JuMrA",
+     "start": 4678,
+     "end": 4868
     }
    ],
    "expected_answer": "Embedding models turn text into vectors that capture meaning. Documents and queries are embedded and compared for semantic search, e.g. when indexing chunks for RAG.",
    "source": "proposed",
-   "verified": false
+   "verified": true
   },
   {
    "id": "p10",
@@ -543,7 +560,28 @@
    "expected_moments": [],
    "expected_answer": "Not covered in this playlist.",
    "source": "proposed",
-   "verified": false
+   "verified": false,
+   "distractors": [
+    {
+     "video_id": "y5EmRr1O1h4",
+     "start": 476,
+     "end": 506,
+     "note": "Flask and FastAPI named as web services"
+    },
+    {
+     "video_id": "y5EmRr1O1h4",
+     "start": 902,
+     "end": 932,
+     "note": "Pydantic familiar from FastAPI"
+    },
+    {
+     "video_id": "y5EmRr1O1h4",
+     "start": 2203,
+     "end": 2233,
+     "note": "Pydantic used with FastAPI"
+    }
+   ],
+   "expected_behaviour": "Refuse. Fail if it answers from the Pydantic/FastAPI mentions in Video 5."
   }
  ]
 }

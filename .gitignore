@@ -6,3 +6,4 @@ data/
 node_modules/
 frontend/dist/
 .pytest_cache/
+evals/golden_review.md
