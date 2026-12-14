@@ -123,7 +123,10 @@ export default function App() {
     setOverlay(null)
     setTab('answer')
   }, [covered])
-  const best = showResults ? moments?.find((m) => m.embeddable) : undefined
+  // the best moment is the one the answer cites first (the model read the excerpts), not search's top hit
+  const best = showResults && done && !done.not_covered
+    ? [...done.citations].sort((x, y) => x.n - y.n).find((c) => c.embeddable) : undefined
+  const findingBest = showResults && answer?.status === 'loading' && !!moments?.length
   const canLesson = showResults && !scope && !!moments?.length && (map ? map.counts.main + map.counts.mention >= 2 : true)
   // before anything plays, the player offers the two ways in
   const idleCard = !now && searched ? (
@@ -137,6 +140,7 @@ export default function App() {
       </p>
       <div className="card-actions">
         {best && <button className="btn btn-primary" onClick={() => play(best)}>Play the best moment</button>}
+        {findingBest && <button className="btn btn-primary" disabled>Finding the best moment…</button>}
         {canLesson && <button className="btn btn-ghost" onClick={openLesson}>Watch it as a lesson</button>}
       </div>
     </div>
