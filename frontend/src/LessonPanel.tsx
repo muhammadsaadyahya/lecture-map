@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { clock, type Lesson, type LessonClip, type Playable } from './api'
 import type { PlayerHandle } from './Player'
 
@@ -12,6 +12,8 @@ type Props = {
 }
 
 const CARD_MS = 3500
+// each clip runs 10 s past its verified end, so the lecturer's sentence (or the code on screen) isn't cut off
+const TAIL_S = 10
 
 function Card({ clip, of, children }: { clip: LessonClip; of: number; children?: ReactNode }) {
   return (
@@ -27,7 +29,7 @@ function Card({ clip, of, children }: { clip: LessonClip; of: number; children?:
 
 /** Plays the lesson's clips back to back: a title card, then the clip up to its end time, then the next. */
 export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit, onNow }: Props) {
-  const clips = lesson.clips
+  const clips = useMemo(() => lesson.clips.map((c) => ({ ...c, end: c.end + TAIL_S })), [lesson.clips])
   const [idx, setIdx] = useState(-1)
   const [phase, setPhase] = useState<'ready' | 'card' | 'playing' | 'done'>('ready')
   const [within, setWithin] = useState(0)
