@@ -1,10 +1,11 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode } from 'react'
 
 /* Minimal typing for the parts of the YouTube IFrame Player API we use. */
 type YTPlayer = {
   loadVideoById: (o: { videoId: string; startSeconds?: number; endSeconds?: number }) => void
   seekTo: (s: number, allowSeekAhead: boolean) => void
   playVideo: () => void
+  pauseVideo: () => void
   getCurrentTime: () => number
   destroy: () => void
 }
@@ -30,10 +31,14 @@ function loadApi(): Promise<void> {
   return apiPromise
 }
 
-export type PlayerHandle = { play: (videoId: string, start: number, end?: number) => void }
-type Props = { idle?: boolean; onState?: (state: 'playing' | 'paused' | 'ended') => void }
+export type PlayerHandle = {
+  play: (videoId: string, start: number, end?: number) => void
+  time: () => number | null
+  pause: () => void
+}
+type Props = { idle?: boolean; overlay?: ReactNode; onState?: (state: 'playing' | 'paused' | 'ended') => void }
 
-export const Player = forwardRef<PlayerHandle, Props>(function Player({ idle, onState }, ref) {
+export const Player = forwardRef<PlayerHandle, Props>(function Player({ idle, overlay, onState }, ref) {
   const host = useRef<HTMLDivElement>(null)
   const player = useRef<YTPlayer | null>(null)
   const pending = useRef<{ videoId: string; start: number; end?: number } | null>(null)
@@ -72,12 +77,19 @@ export const Player = forwardRef<PlayerHandle, Props>(function Player({ idle, on
       pending.current = { videoId, start, end }
       if (ready.current) player.current?.loadVideoById({ videoId, startSeconds: start, endSeconds: end })
     },
+    time() {
+      return ready.current && player.current ? player.current.getCurrentTime() : null
+    },
+    pause() {
+      if (ready.current) player.current?.pauseVideo()
+    },
   }), [])
 
   return (
     <div className={`player-frame${idle ? ' is-idle' : ''}`}>
       <div ref={host} />
-      {idle && <div className="player-idle"><p>Pick a moment and it plays here, from that exact second.</p></div>}
+      {idle && !overlay && <div className="player-idle"><p>Pick a moment and it plays here, from that exact second.</p></div>}
+      {overlay && <div className="player-card">{overlay}</div>}
     </div>
   )
 })

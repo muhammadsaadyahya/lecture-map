@@ -5,6 +5,7 @@
   python -m lecturemap.cli ingest --all
   python -m lecturemap.cli translate --videos 14      # fill English with Groq (cached), then re-index
   python -m lecturemap.cli search "what is a retriever"
+  python -m lecturemap.cli summarize --all            # per-video summaries (map-reduce, cached; resumable)
 """
 from __future__ import annotations
 
@@ -70,6 +71,21 @@ def cmd_translate(a):
         index_video(v)
 
 
+def cmd_summarize(a):
+    from .groq_client import GroqUnavailable
+    from .summaries import build_video_summary
+    sys.stdout.reconfigure(encoding="utf-8")
+    for v in _pick(youtube.playlist_meta(), a.videos, a.all):
+        t0 = time.time()
+        try:
+            s = build_video_summary(v["video_id"], force=a.force)
+        except GroqUnavailable as e:  # daily quota: stop; finished videos are saved, re-run later to resume
+            sys.exit(f"stopped at #{v['video_no']}: {e}")
+        st = s["stats"]
+        print(f"#{v['video_no']:>2} {len(s['points'])} points, {st['map_kept']}/{st['map_proposed']} part points kept, "
+              f"reduce {st['reduce']['kept']}/{st['reduce']['proposed']}  ({time.time()-t0:.0f}s)  {v['title'][:50]}")
+
+
 def cmd_search(a):
     from .search import search
     sys.stdout.reconfigure(encoding="utf-8")
@@ -97,6 +113,11 @@ def main():
             s.add_argument("--recreate", action="store_true", help="drop and rebuild the collection")
         else:
             s.add_argument("--max-batches", type=int, default=None)
+    s = sub.add_parser("summarize")
+    s.add_argument("--videos", type=int, nargs="*")
+    s.add_argument("--all", action="store_true")
+    s.add_argument("--force", action="store_true", help="rebuild even if a summary of this version exists")
+    s.set_defaults(fn=cmd_summarize)
     s = sub.add_parser("search")
     s.add_argument("query")
     s.add_argument("--top", type=int, default=3)

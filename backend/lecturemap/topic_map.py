@@ -107,7 +107,7 @@ def topic_map(topic: str, collection: str = config.COLLECTION, dense_model: str 
             sn = snippet(vid, sp["start"], sp["end"], topic)
             sp.update(start=round(sp["start"], 1), end=round(sp["end"], 1), peak=round(sp["peak"], 2),
                       snippet_en=sn["text_en"], snippet_start=sn["start"])
-            del sp["peak_start"]
+            sp["peak_start"] = round(sp["peak_start"], 1)
         spans.sort(key=lambda x: x["start"])
         out.append({
             "video_id": vid, "video_no": v["video_no"], "series_no": youtube.series_no(v["video_no"]),

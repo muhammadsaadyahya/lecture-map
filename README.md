@@ -4,7 +4,7 @@ Find where a topic is explained across a whole YouTube playlist, and play it fro
 Built on CampusX's Hindi playlist [Generative AI using LangChain](https://www.youtube.com/playlist?list=PLKnIA16_RmvaTbihpo4MtzVm4XOQa0ER0)
 (21 videos, about 22 hours). All lecture content belongs to CampusX. The app shows short excerpts only and links every moment back to YouTube.
 
-Status: phase 3 (all 21 videos searchable; written answers with code-verified timestamps; retrieval tuned and measured on a 28-question golden set plus a 6-question held-out set, see [evals/report.md](evals/report.md)).
+Status: phases 1–6 built: search, written answers with code-verified timestamps, a topic map, "turn this into a lesson", and summaries (per video, per topic, per time range). Retrieval and answer quality are measured in [evals/report.md](evals/report.md); feature evals for lessons and summaries come next.
 
 ## Run it
 
@@ -17,6 +17,7 @@ cp .env.example .env                                         # add GROQ_API_KEY 
 cd backend
 ../.venv/Scripts/python -m lecturemap.cli ingest --videos 14 15 16
 ../.venv/Scripts/python -m lecturemap.cli search "what is a vector store"
+../.venv/Scripts/python -m lecturemap.cli summarize --all     # per-video summaries, cached; re-run to resume after a daily limit
 
 # API
 cd ..
@@ -39,7 +40,7 @@ Measured on 24 hand-checked questions with known moments (`evals/golden.json`); 
 
 **Grouped retrieval lost** (best chunks per video via Qdrant's group-by): it returned only 2.7–4.4 results (about 3.3 on average) instead of 10, so recall@5 dropped to 0.68–0.77.
 
-## How it works (so far)
+## How it works
 
 - **Captions:** YouTube's Hindi auto-captions (Devanagari), fetched once with yt-dlp (captions only, never video). The audience reads English and Urdu, so the app never shows Devanagari: each line is romanized to Roman Urdu (rule-based, `romanize.py`) and translated to English.
   YouTube's English auto-translation is rate-limited (HTTP 429), so English lines come from Groq in cached batches (`cli translate`).
@@ -50,6 +51,8 @@ Measured on 24 hand-checked questions with known moments (`evals/golden.json`); 
 - **Weak matches:** if an English question's closest chunk has a dense cosine below 0.50, results still come back but are marked `low_confidence`, and the page says they're weak matches. Whether the playlist covers a question is decided by the answer step, which says "not covered in this playlist" when the retrieved excerpts don't answer it. Roman Urdu questions are never flagged (MiniLM scores them lower across the board).
 - **Evals:** `python evals/run_evals.py tune` compares models, chunk text, diversity strategies and the not-covered floor on `evals/golden.json`; `heldout` scores `evals/heldout.json` once with the frozen setup in `evals/final_setup.json`. Stop the API first (local Qdrant allows one process).
 - **Answers:** the top 6 chunks (English, trimmed to fit Groq's 8k tokens/minute) go to `openai/gpt-oss-120b`, which must answer only from them and cite like `[Video 12 @ 27:44]`. Code parses every citation and keeps it only if that video and time fall inside a chunk that was sent; the rest are dropped and counted. No verified citation means the answer is replaced by "not covered in this playlist". Questions in Roman Urdu get Roman Urdu answers. Every Groq call is cached and logged to `data/cache/groq_usage.jsonl`.
+- **Lesson:** from the topic map's spans (explained-here first, up to 10), one Groq call picks 4–6 clips, orders them from basics to advanced and writes a title card and one line per clip. Code checks every clip: it must sit inside its span (±3 s) and last 40 s–8 min, otherwise it's replaced by a safe window around the span's strongest minute; overlapping clips are dropped and the lesson is topped up to 4. The player shows each title card, plays the clip to its end time, then moves on, with a segmented progress bar.
+- **Summaries:** each video is summarised once, offline (`cli summarize`), map-reduce style on `openai/gpt-oss-20b` (a separate quota from answers): one call per ~10-minute part lists its key points with the time of the transcript line each came from, then one call picks the 6–8 most useful. Code keeps a point only if its time falls inside that part and its key words appear in the transcript there; the final points must reuse a verified point's time. Topic summaries use the lesson's candidate spans and the same citation checker as answers (a bullet without a verified time is dropped). "Summarise 10 minutes from here" makes one call over that stretch of transcript; longer ranges reuse the cached per-video points.
 - **Playback:** YouTube IFrame Player API, `loadVideoById({startSeconds})`. If a video can't be embedded, the app links to `watch?v=ID&t=Ns` instead.
 
 ## Tests

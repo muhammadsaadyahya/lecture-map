@@ -349,3 +349,57 @@ ul.answer-text li { padding-left: 0.2rem; }
   .tmap-row { grid-template-columns: minmax(0, 1fr); padding: 0.3rem 0; }
 }
 .notebook .tmap { margin-top: var(--line); }
+
+/* ---------- lesson: title cards over the player, segmented progress ---------- */
+.player-card {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem;
+  background: var(--paper);
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line));
+}
+.card { max-width: 34rem; }
+.card p { margin: 0; }
+.card-step { color: var(--margin); font-size: var(--s-1); line-height: var(--line); }
+.card-title { font-family: var(--serif); font-size: var(--s2); line-height: 1.25; margin: 0.25rem 0 0.4rem !important; }
+.card-where { font-weight: 600; font-size: var(--s-1); line-height: var(--line); }
+.card-why { color: var(--pencil); line-height: var(--line); }
+.lesson { margin-top: 1.5rem; }
+.notebook .lesson { margin-top: var(--line); }
+.lesson-head { font-family: var(--serif); font-weight: 400; font-size: var(--s1); line-height: var(--line); margin: 0; }
+.lesson-sum, .lesson-note { margin: 0; color: var(--pencil); line-height: var(--line); }
+.lesson-bar { display: flex; gap: 3px; height: 0.6rem; margin: 0.6rem 0 0.8rem; }
+.lesson-seg { position: relative; min-width: 8px; background: var(--paper-deep); box-shadow: inset 0 0 0 1px var(--rule); border-radius: 2px; overflow: hidden; }
+.lesson-fill { position: absolute; inset: 0 auto 0 0; background: var(--hl); transition: width 0.4s linear; }
+.lesson-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.8rem; }
+.lesson-exit { background: none; border: 0; padding: 0.3rem 0; color: var(--pencil); text-decoration: underline; cursor: pointer; font: inherit; font-size: var(--s-1); }
+.lesson-clips { margin: 0; padding-left: 1.6rem; }
+.lesson-clip { padding: 0.35rem 0; border-bottom: 1px solid var(--rule); }
+.lesson-clip::marker { color: var(--pencil); }
+.lesson-clip.is-now::marker { color: var(--margin); font-weight: 600; }
+.lesson-jump { display: flex; flex-wrap: wrap; gap: 0 0.6rem; align-items: baseline; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.lesson-card { font-weight: 600; }
+.lesson-clip.is-now .lesson-card { background: var(--hl-soft); }
+.lesson-clip.is-done .lesson-card { color: var(--pencil); }
+.lesson-where { color: var(--pencil); font-size: var(--s-1); }
+.lesson-why { margin: 0.1rem 0 0; color: var(--pencil); font-size: var(--s-1); }
+.tmap-lesson { margin-top: 0.8rem; }
+@media (prefers-reduced-motion: reduce) { .lesson-fill { transition: none; } }
+
+/* ---------- summaries: notes in the margin of the open video ---------- */
+.tmap-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.2rem; margin: 0.8rem 0 0; }
+.tmap-actions .tmap-lesson { margin-top: 0; }
+.notes { margin-top: 0.6rem; font-size: var(--s-1); }
+.notes-video > summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 0.2rem 0; }
+.notes-video > summary::marker { color: var(--margin); }
+.notes-overview { margin: 0.3rem 0 0.2rem; color: var(--pencil); max-width: 62ch; }
+.notes-points { margin: 0.2rem 0 0.4rem; padding-left: 0; list-style: none; }
+.notes-points li { padding: 0.25rem 0; border-bottom: 1px solid var(--rule); line-height: 1.45; }
+.notes-points .cite { margin-left: 0; font-variant-numeric: tabular-nums; }
+.notes-range {
+  background: none; border: 0; padding: 0.3rem 0; cursor: pointer; font: inherit; font-size: var(--s-1);
+  color: var(--ink); text-decoration: underline; text-decoration-color: var(--margin); text-underline-offset: 0.2em;
+}
+.notes-range:disabled { color: var(--pencil); cursor: progress; }
+.notes-note { margin: 0.2rem 0; color: var(--pencil); }
+.notes-rangebox { border-left: 2px solid var(--margin); padding-left: 0.7rem; margin-top: 0.2rem; }
+.tsum { margin: 1.2rem 0 var(--line); }
+.tsum-points { padding-left: 1.1rem; }

@@ -138,3 +138,30 @@ def test_normalise_citations_bold_and_missing_number():
     assert normalise_citations("x [Video 4:04-5:04].", srcs) == "x [Video 4 @ 4:04]."
     # ambiguous (two sources contain 32:51): left alone, so verification drops it
     assert normalise_citations("y [Video 32:51-33:50]", srcs) == "y [Video 32:51-33:50]"
+
+
+def test_lesson_clip_verification():
+    from lecturemap.lesson import verify_clip, safe_window
+    c = {"id": "c1", "video_id": "v", "video_no": 11, "title": "t", "embeddable": True, "label": "Video 9",
+         "chapter": "Runnable Parallel", "kind": "main", "start": 900.0, "end": 1310.0, "peak_start": 1000.0,
+         "duration": 3265}
+    ok, note = verify_clip({"id": "c1", "start": "15:30", "end": "19:00", "card": "x"}, {"c1": c})
+    assert note == "ok" and ok["start"] == 930 and ok["end"] == 1140
+    bad, note = verify_clip({"id": "c1", "start": "10:00", "end": "12:00"}, {"c1": c})  # outside the span
+    assert note != "ok" and (bad["start"], bad["end"]) == safe_window(c) == (900.0, 1310.0)
+    assert verify_clip({"id": "c9", "start": "1:00", "end": "2:00"}, {"c1": c})[0] is None
+    long = {**c, "start": 0.0, "end": 2000.0, "peak_start": 1500.0}
+    s, e = safe_window(long)
+    assert e - s == 360 and s <= 1480 <= e
+
+
+def test_summary_point_verification():
+    from lecturemap.summaries import supported, verify_point
+    chunks = [{"start": 0.0, "end": 60.0, "chapter": "Intro", "full": "a retriever fetches relevant documents from a vector store", "text": ""},
+              {"start": 50.0, "end": 110.0, "chapter": "Intro", "full": "then the documents go to the language model", "text": ""}]
+    ok, note = verify_point({"t": "0:30", "point": "A retriever fetches relevant documents."}, chunks)
+    assert note == "ok" and ok["t"] == 0.0
+    assert verify_point({"t": "5:00", "point": "A retriever fetches documents."}, chunks)[0] is None  # outside the part
+    assert verify_point({"t": "0:30", "point": "Kubernetes scales pods automatically."}, chunks)[0] is None  # words not there
+    assert verify_point("just a string", chunks)[0] is None
+    assert supported("documents go to the model", chunks[1]["full"])

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import threading
 import time
 
@@ -58,6 +59,9 @@ def chat(messages: list[dict], model: str, temperature: float = 0.0,
         except (requests.ConnectionError, requests.Timeout):  # DNS blips / dropped connections
             time.sleep(10 * (attempt + 1))
             continue
+        if r.status_code == 429 and "per day" in r.text:  # daily quota: waiting minutes won't help
+            m = re.search(r"try again in ([\w.]+)", r.text)
+            raise GroqUnavailable(f"daily limit reached for {model}" + (f"; try again in {m.group(1)}" if m else ""))
         if r.status_code == 429 or r.status_code >= 500:
             retry = float(r.headers.get("retry-after", 0) or 0)
             time.sleep(max(retry, 5 * (attempt + 1)))

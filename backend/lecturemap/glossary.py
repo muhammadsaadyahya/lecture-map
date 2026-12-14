@@ -19,6 +19,7 @@ FIXES: list[tuple[str, str, int]] = [
     (r"\bp[ey]dantic\b", "Pydantic", re.I),
     (r"\bhugging\s*face\b", "Hugging Face", re.I),
     (r"\bopen\s*eye\b", "OpenAI", re.I),
+    (r"\bentropic\b", "Anthropic", re.I),  # 7x, always the company / ChatAnthropic
     (r"\bjson\b", "JSON", re.I),
     (r"\bchroma\b", "Chroma", re.I),
 ]

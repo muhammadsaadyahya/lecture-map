@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { askQuestion, clock, getCatalog, getTopicMap, searchMoments, shortTitle, videoLabel, type Answer, type Catalog, type Moment, type Playable, type TopicMapData } from './api'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { askQuestion, buildLesson, clock, getCatalog, getTopicMap, searchMoments, shortTitle, summariseTopic, videoLabel, type Answer, type Catalog, type Lesson, type Moment, type Playable, type TopicMapData, type TopicSummary } from './api'
 import { AnswerNote } from './AnswerNote'
 import { Player, type PlayerHandle } from './Player'
+import { LessonPanel } from './LessonPanel'
 import { TopicMap } from './TopicMap'
+import { TopicSummaryPanel, VideoNotes } from './Summary'
 
 const EXAMPLES = ['What does a retriever do?', 'vector store aur vector database mein farq', 'How does RAG work?']
 
@@ -25,6 +27,10 @@ export default function App() {
   const [moments, setMoments] = useState<Moment[] | null>(null)
   const [weak, setWeak] = useState(false)
   const [map, setMap] = useState<TopicMapData | null>(null)
+  const [lesson, setLesson] = useState<{ status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; lesson: Lesson } | null>(null)
+  const [topicSum, setTopicSum] = useState<{ status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: TopicSummary } | null>(null)
+  const [overlay, setOverlay] = useState<ReactNode | null>(null)
+  const [endedTick, setEndedTick] = useState(0)
   const [asked, setAsked] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -60,6 +66,8 @@ export default function App() {
       .then((a) => { if (runId.current === id) setAnswer({ status: 'done', answer: a }) })
       .catch((e) => { if (runId.current === id) setAnswer({ status: 'error', message: (e as Error).message }) })
     setMap(null)
+    setLesson(null)
+    setTopicSum(null)
     if (!scope) {  // the map is about the whole course; a one-video search doesn't need it
       getTopicMap(text).then((m) => { if (runId.current === id) setMap(m) }).catch(() => {})
     }
@@ -77,6 +85,36 @@ export default function App() {
       setBusy(false)
     }
   }
+
+  function makeLesson() {
+    const topic = asked
+    setLesson({ status: 'loading' })
+    buildLesson(topic)
+      .then((l) => setLesson({ status: 'done', lesson: l }))
+      .catch((e) => setLesson({ status: 'error', message: (e as Error).message }))
+  }
+
+  function makeTopicSummary() {
+    const topic = asked
+    setTopicSum({ status: 'loading' })
+    summariseTopic(topic)
+      .then((d) => setTopicSum({ status: 'done', data: d }))
+      .catch((e) => setTopicSum({ status: 'error', message: (e as Error).message }))
+  }
+
+  const side = lesson ? (
+    lesson.status === 'done' ? (
+      <LessonPanel lesson={lesson.lesson} player={player} endedTick={endedTick} setOverlay={setOverlay}
+        onExit={() => { setLesson(null); setOverlay(null) }} />
+    ) : (
+      <section className="lesson" aria-live="polite">
+        <p className="lesson-sum">{lesson.status === 'loading' ? 'Picking clips and putting them in order…' : lesson.message}</p>
+        {lesson.status === 'error' && <button className="lesson-exit" onClick={() => setLesson(null)}>Back to the map</button>}
+      </section>
+    )
+  ) : topicSum ? (
+    <TopicSummaryPanel state={topicSum} onPlay={play} onExit={() => setTopicSum(null)} />
+  ) : map && moments ? <TopicMap map={map} onPlay={play} now={now} onLesson={makeLesson} onSummary={makeTopicSummary} /> : null
 
   function play(m: Playable) {
     setNow(m)
@@ -139,7 +177,7 @@ export default function App() {
 
           {answer && moments && <AnswerNote state={answer} onPlay={play} />}
 
-          {narrow && map && moments && <TopicMap map={map} onPlay={play} now={now} />}
+          {narrow && side}
 
           {moments && (
             <div className="results" aria-live="polite">
@@ -202,16 +240,17 @@ export default function App() {
         </section>
 
         <aside id="player" className="stage" aria-label="Video player">
-          <Player ref={player} idle={!now} />
+          <Player ref={player} idle={!now} overlay={overlay} onState={(st) => { if (st === 'ended') setEndedTick((t) => t + 1) }} />
           {now ? (
             <div className="stage-caption">
               <p className="stage-title">{videoLabel(now)}: {shortTitle(now.title)}</p>
               <p className="stage-meta">
                 From {clock(now.start)}. <a href={now.youtube_url} target="_blank" rel="noreferrer">Watch on YouTube</a>
               </p>
+              <VideoNotes video={now} onPlay={play} time={() => player.current?.time() ?? 0} />
             </div>
           ) : null}
-          {!narrow && map && moments && <TopicMap map={map} onPlay={play} now={now} />}
+          {!narrow && side}
         </aside>
       </main>
 

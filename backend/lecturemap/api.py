@@ -99,3 +99,71 @@ def topic_map(body: TopicIn):
     for v in m["videos"]:
         v["youtube_url"] = f"https://www.youtube.com/watch?v={v['video_id']}"
     return m
+
+
+class LessonIn(BaseModel):
+    topic: str = Field(min_length=2, max_length=120)
+
+
+@app.post("/lesson")
+def lesson(body: LessonIn):
+    from .lesson import build_lesson
+    try:
+        return build_lesson(body.topic)
+    except RuntimeError as e:
+        raise HTTPException(429 if "rate" in str(e).lower() else 502, f"Could not build the lesson: {e}")
+
+
+def _busy(e: Exception, what: str) -> HTTPException:
+    if "limit" in str(e).lower():
+        return HTTPException(429, "The summary service is busy (free-tier limit). Try again in a minute.")
+    return HTTPException(502, f"Could not summarise {what} right now. Try again in a minute.")
+
+
+@app.get("/summary/{video_id}")
+def video_summary(video_id: str):
+    """Per-video summaries are built by the local CLI (`summarize`); this endpoint only reads them."""
+    from .summaries import load_summary
+    s = load_summary(video_id)
+    if not s:
+        raise HTTPException(404, "No summary for this video yet.")
+    out = {k: s[k] for k in ("video_id", "video_no", "label", "title", "duration", "model", "overview", "points")}
+    out["embeddable"] = next(v["embeddable"] for v in youtube.playlist_meta() if v["video_id"] == video_id)
+    return out
+
+
+class TopicSummaryIn(BaseModel):
+    topic: str = Field(min_length=2, max_length=120)
+
+
+@app.post("/summary/topic")
+def topic_summary(body: TopicSummaryIn):
+    from .summaries import topic_summary as build
+    try:
+        r = build(body.topic)
+    except RuntimeError as e:
+        raise _busy(e, "this topic")
+    meta = {v["video_id"]: v for v in youtube.playlist_meta()}
+    for c in r["citations"]:
+        c["embeddable"] = meta[c["video_id"]]["embeddable"]
+        c["youtube_url"] = f"https://www.youtube.com/watch?v={c['video_id']}&t={int(c['start'])}s"
+    return r
+
+
+class RangeSummaryIn(BaseModel):
+    video_id: str = Field(min_length=5, max_length=20)
+    start: float = Field(ge=0)
+    end: float = Field(gt=0)
+
+
+@app.post("/summary/range")
+def range_summary(body: RangeSummaryIn):
+    from .summaries import range_summary as build
+    if body.video_id not in _indexed_ids():
+        raise HTTPException(404, "Unknown video.")
+    try:
+        return build(body.video_id, body.start, body.end)
+    except (ValueError, LookupError) as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise _busy(e, "this part of the video")

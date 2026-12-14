@@ -7,6 +7,7 @@ The answer text returned to the client uses markers [[n]] that index `citations`
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 
@@ -55,10 +56,7 @@ SYSTEM = """You answer questions about a Hindi/Urdu lecture playlist (CampusX, "
 Rules:
 - Use only facts stated in the SOURCES. No outside knowledge, no guessing.
 - After each sentence or point, cite the source it came from exactly like [Video 12 @ 27:44], copying a label and a time from the SOURCES list. Never invent labels or times.
-- Decide in this order:
-  1. If the SOURCES explain it, answer from them.
-  2. Otherwise, if the SOURCES name or touch on the specific thing asked about without explaining it (e.g. a sentence that only says it exists or is a field), do not explain it from your own knowledge. Reply with one short sentence that starts "{mention_lead}", then list those moments with a few words on what is said at each, each cited in square brackets exactly like [Video 12 @ 27:44] (no bold).
-  3. Only if the specific thing asked about appears nowhere in the SOURCES, reply with exactly: NOT_COVERED. Related words, or a different tool or feature that shares a keyword with the question (e.g. S3 for a question about Lambda), are not a mention.
+- If the SOURCES do not answer the question, reply with exactly: NOT_COVERED
 - {lang_rule}
 - Keep it short: 2-5 sentences, or a few bullet points. Plain text, no headings."""
 
@@ -66,6 +64,13 @@ MENTION_LEAD = {
     "en": "The playlist doesn't explain this, but it's mentioned at",
     "ur": "Playlist mein yeh explain nahi kiya gaya, lekin iska zikr yahan hai:",
 }
+
+MENTION_SYSTEM = """The SOURCES below are lecture transcript excerpts that do not explain the QUESTION. Check whether they at least mention the specific thing the question is about.
+
+1. "subject": the specific thing the question asks about, in 1-4 words as it would be written in text (e.g. "computer vision", "Kubernetes").
+2. "mentions": the SOURCES that literally name that subject. A different tool, feature or term that only shares a word with it does not count (a sentence about Docker is not a mention of Kubernetes). For each, copy its label and start time exactly as written in the SOURCES list, and say in a few words what is said there.{lang_note}
+
+Return JSON only: {{"subject": "...", "mentions": [{{"source": "Video 3 @ 58:26", "what": "..."}}]}} (an empty list if none)."""
 
 LANG_RULE = {
     "en": "Answer in clear English.",
@@ -171,6 +176,48 @@ def verify_citations(text: str, sources: list[dict]) -> tuple[str, list[dict], d
     return out, citations, stats
 
 
+def _norm(t: str) -> str:
+    return re.sub(r"[\s\-_]+", " ", t.lower()).strip()
+
+
+def mentions(question: str, sources: list[dict], lang: str) -> str | None:
+    """For a question the sources don't explain: find excerpts that name its subject.
+
+    The LLM proposes a subject and the excerpts that mention it; code keeps a mention only if its
+    excerpt literally contains the subject phrase (so a 'SQL databases chain' is not a mention of a
+    'text-to-SQL agent'), then writes the reply itself so the citation format is fixed.
+    Returns the reply text with [label @ time] citations, or None if nothing qualifies.
+    """
+    note = " Write the 'what' notes in Roman Urdu." if lang == "ur" else ""
+    try:
+        data = json.loads(chat(
+            [{"role": "system", "content": MENTION_SYSTEM.format(lang_note=note)},
+             {"role": "user", "content": f"SOURCES:\n\n{format_sources(sources)}\n\nQUESTION: {question}"}],
+            model=ANSWER_MODEL, json_mode=True, max_tokens=3000, reasoning_effort="medium", purpose="mentions"))
+    except (json.JSONDecodeError, RuntimeError):
+        return None
+    subject = _norm(str(data.get("subject") or ""))
+    if len(subject) < 3:
+        return None
+    parts, seen = [], set()
+    for m in data.get("mentions") or []:
+        hit = _CITE_ONE.search(str(m.get("source", "")).translate(str.maketrans({"\u2011": "-", "\u202f": " "})))
+        if not hit:
+            continue
+        lab, sec = hit.group(1).strip().title(), parse_clock(hit.group(2))
+        src = next((x for x in sources if x["label"].lower() == lab.lower()
+                    and x["start"] - TOLERANCE_S <= sec <= x["end"] + TOLERANCE_S), None)
+        if not src or subject not in _norm(src["text"]) or (src["video_id"], src["chunk_index"]) in seen:
+            continue
+        seen.add((src["video_id"], src["chunk_index"]))
+        what = re.sub(r"[\[\]]", "", str(m.get("what") or "")).strip()
+        parts.append(f"[{src['label']} @ {clock(src['start'])}]" + (f" ({what})" if what else ""))
+    if not parts:
+        return None
+    return f"{MENTION_LEAD[lang]} " + ("; ".join(parts) if lang == "ur" else ", and ".join(parts) if len(parts) == 2
+                                       else "; ".join(parts)) + "."
+
+
 def ask(question: str, video_id: str | None = None, with_contexts: bool = False) -> dict:
     """with_contexts=True adds the source excerpts the LLM saw (evals only: the API never sends them)."""
     lang = question_language(question)
@@ -184,14 +231,12 @@ def ask(question: str, video_id: str | None = None, with_contexts: bool = False)
         return {**base, "answer": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": [],
                 "stats": {"cited": 0, "valid": 0, "dropped": 0, "dropped_items": []}}
 
-    msgs = [{"role": "system", "content": SYSTEM.format(lang_rule=LANG_RULE[lang], mention_lead=MENTION_LEAD[lang])},
+    msgs = [{"role": "system", "content": SYSTEM.format(lang_rule=LANG_RULE[lang])},
             {"role": "user", "content": f"SOURCES:\n\n{format_sources(sources)}\n\nQUESTION: {question}"}]
     raw = chat(msgs, model=ANSWER_MODEL, max_tokens=1500, reasoning_effort="low", purpose="answer").strip()
     if raw.upper().startswith(NOT_COVERED) or not raw:
-        # Low effort tends to shortcut to NOT_COVERED and miss passing mentions (u6); refusals are rare,
-        # so only they get a second look at medium effort.
-        raw = chat(msgs, model=ANSWER_MODEL, max_tokens=3000, reasoning_effort="medium",
-                   purpose="answer-recheck").strip()
+        # Not explained. Is it at least mentioned? Separate step, checked in code (see mentions()).
+        raw = mentions(question, sources, lang) or raw
 
     # gpt-oss often cites with full-width brackets 【Video 12 @ 27:44】; normalise before checking
     raw = raw.translate(str.maketrans({"【": "[", "】": "]", "［": "[", "］": "]", "：": ":", "–": "-", "—": "-"}))

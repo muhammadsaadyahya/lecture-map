@@ -7,7 +7,7 @@ type Props = {
 }
 
 /** Turn "text [[1]] more [[2]]" into text with clickable, highlighted timestamps. */
-function withCitations(line: string, cites: Map<number, Citation>, onPlay: Props['onPlay']): ReactNode[] {
+export function withCitations(line: string, cites: Map<number, Citation>, onPlay: Props['onPlay']): ReactNode[] {
   return line.split(/(\[\[\d+\]\])/).map((part, i) => {
     const m = part.match(/^\[\[(\d+)\]\]$/)
     if (!m) return <Fragment key={i}>{part}</Fragment>

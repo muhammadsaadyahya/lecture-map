@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { clock, shortTitle, videoLabel, type Playable, type TopicMapData, type TopicSpan, type TopicVideo } from './api'
 
-type Props = { map: TopicMapData; onPlay: (p: Playable) => void; now: Playable | null }
+type Props = { map: TopicMapData; onPlay: (p: Playable) => void; now: Playable | null; onLesson?: () => void; onSummary?: () => void }
 
 /** One ruled line per video. The highlighter wash follows how strongly each minute matches the topic;
  *  solid underlined bands are where it is explained, pencil rings are where it is only mentioned. */
-export function TopicMap({ map, onPlay, now }: Props) {
+export function TopicMap({ map, onPlay, now, onLesson, onSummary }: Props) {
   const [picked, setPicked] = useState<{ v: TopicVideo; sp: TopicSpan } | null>(null)
   const found = map.videos.filter((v) => v.spans.length)
   const absent = map.videos.filter((v) => !v.spans.length)
@@ -72,6 +72,15 @@ export function TopicMap({ map, onPlay, now }: Props) {
           <span className="range">{videoLabel(picked.v)}, {clock(picked.sp.start)}–{clock(picked.sp.end)}</span>
           {picked.sp.chapter && <> in “{picked.sp.chapter}”</>}
           {picked.sp.snippet_en && <>: <span className="tmap-quote">“{picked.sp.snippet_en}”</span></>}
+        </p>
+      )}
+
+      {found.length > 0 && (
+        <p className="tmap-actions">
+          {onLesson && main + mention >= 2 && (
+            <button className="find tmap-lesson" onClick={onLesson}>Turn this into a lesson</button>
+          )}
+          {onSummary && <button className="notes-range" onClick={onSummary}>Summarise this topic</button>}
         </p>
       )}
 

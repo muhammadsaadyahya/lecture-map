@@ -86,7 +86,31 @@ export type TopicVideo = {
 }
 export type TopicMapData = { topic: string; low_confidence: boolean; videos: TopicVideo[]; counts: { main: number; mention: number } }
 
+export type LessonClip = {
+  n: number; video_id: string; video_no: number; title: string; embeddable: boolean; label: string
+  chapter: string; kind: 'main' | 'mention'; start: number; end: number; card: string; why: string; youtube_url: string
+}
+export type Lesson = {
+  topic: string; title: string; language: 'en' | 'ur'; low_confidence: boolean; clips: LessonClip[]
+  total_s: number; notes: string[]
+}
+
+export type SummaryPoint = { t: number; clock: string; text: string; chapter: string }
+export type VideoSummary = {
+  video_id: string; video_no: number; title: string; duration: number; embeddable: boolean
+  overview: string; points: SummaryPoint[]
+}
+export type RangeSummary = { video_id: string; start: number; end: number; source: string; points: SummaryPoint[] }
+export type TopicSummary = {
+  topic: string; language: 'en' | 'ur'; low_confidence: boolean; summary: string; not_covered: boolean; citations: Citation[]
+}
+
+export const getVideoSummary = (video_id: string) => call<VideoSummary>(`/summary/${encodeURIComponent(video_id)}`)
+export const summariseRange = (video_id: string, start: number, end: number) =>
+  call<RangeSummary>('/summary/range', { video_id, start, end })
+export const summariseTopic = (topic: string) => call<TopicSummary>('/summary/topic', { topic })
 export const getCatalog = () => call<Catalog>('/videos')
+export const buildLesson = (topic: string) => call<Lesson>('/lesson', { topic })
 export const getTopicMap = (topic: string) => call<TopicMapData>('/topic-map', { topic })
 export const askQuestion = (question: string, video_id: string | null) =>
   call<Answer>('/ask', { question, video_id })
