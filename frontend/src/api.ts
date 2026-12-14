@@ -92,7 +92,7 @@ export type LessonClip = {
 }
 export type Lesson = {
   topic: string; title: string; language: 'en' | 'ur'; low_confidence: boolean; clips: LessonClip[]
-  total_s: number; notes: string[]
+  total_s: number; notes: string[]; not_covered?: boolean
 }
 
 export type SummaryPoint = { t: number; clock: string; text: string; chapter: string }

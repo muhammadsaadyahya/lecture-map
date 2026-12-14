@@ -35,6 +35,13 @@ Card titles and lines must only use what the excerpts say. {lang_rule}
 Return JSON only:
 {{"title": "lesson title, max 8 words", "clips": [{{"id": "c1", "start": "m:ss", "end": "m:ss", "card": "clip title, max 6 words", "why": "one sentence: what this clip teaches"}}]}}"""
 
+# added only when search already flagged the topic as a weak match, so a covered topic is never refused
+WEAK_RULE = """
+
+These candidates are weak matches. If none of them actually teaches the TOPIC (they only share words with it, or are about something else), return exactly {"not_covered": true, "clips": []}."""
+
+NOT_COVERED_LESSON = "The course doesn't teach this, so there's no lesson for it."
+
 
 @lru_cache(maxsize=32)
 def _chunk_texts(video_id: str) -> tuple:
@@ -127,17 +134,21 @@ def build_lesson(topic: str) -> dict:
     base = {"topic": topic, "language": lang, "low_confidence": m["low_confidence"], "model": None,
             "candidates": len(cands)}
     if len(cands) < 2:
-        return {**base, "title": topic, "clips": [], "notes": ["Not enough material in the playlist for a lesson."]}
+        return {**base, "title": topic, "clips": [], "not_covered": True, "notes": [NOT_COVERED_LESSON]}
 
     title, raw_clips, notes = topic, None, []
     listing = "\n\n".join(
         f"{c['id']} [{c['kind']}] {c['label']}, \"{c['chapter']}\", {clock(c['start'])}-{clock(c['end'])} "
         f"({round((c['end'] - c['start']) / 60, 1)} min)\nExcerpt: {c['excerpt']}" for c in cands)
     try:
-        raw = chat([{"role": "system", "content": SYSTEM.format(lo=MIN_CLIPS, hi=MAX_CLIPS, lang_rule=LANG_RULE[lang])},
+        system = SYSTEM.format(lo=MIN_CLIPS, hi=MAX_CLIPS, lang_rule=LANG_RULE[lang]) + (WEAK_RULE if m["low_confidence"] else "")
+        raw = chat([{"role": "system", "content": system},
                     {"role": "user", "content": f"TOPIC: {topic}\n\nCANDIDATES:\n\n{listing}"}],
                    model=ANSWER_MODEL, json_mode=True, max_tokens=2500, reasoning_effort="low", purpose="lesson")
         data = json.loads(raw)
+        if m["low_confidence"] and data.get("not_covered"):
+            return {**base, "model": ANSWER_MODEL, "title": topic, "clips": [], "not_covered": True,
+                    "notes": [NOT_COVERED_LESSON]}
         title, raw_clips = _plain(data.get("title") or topic)[:80], data.get("clips") or []
         base["model"] = ANSWER_MODEL
     except (GroqUnavailable, RuntimeError, json.JSONDecodeError, TypeError) as e:
@@ -168,5 +179,5 @@ def build_lesson(topic: str) -> dict:
     for i, c in enumerate(clips, 1):
         c["n"] = i
         c["youtube_url"] = f"https://www.youtube.com/watch?v={c['video_id']}&t={int(c['start'])}s"
-    return {**base, "title": title, "clips": clips, "total_s": round(sum(c["end"] - c["start"] for c in clips)),
+    return {**base, "not_covered": False, "title": title, "clips": clips, "total_s": round(sum(c["end"] - c["start"] for c in clips)),
             "stats": stats, "notes": notes}

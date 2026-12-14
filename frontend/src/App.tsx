@@ -109,15 +109,24 @@ export default function App() {
     }
   }
 
-  const best = moments?.find((m) => m.embeddable)
-  const canLesson = !scope && !!moments?.length && (map ? map.counts.main + map.counts.mention >= 2 : true)
+  // once the answer says the course doesn't explain this, don't offer a lesson or a summary of unrelated clips
+  const covered = !(answer?.status === 'done' && answer.answer.not_covered)
+  useEffect(() => {
+    if (covered) return
+    setLesson(null)
+    setOverlay(null)
+    setTab((t) => (t === 'lesson' || t === 'summary' ? 'answer' : t))
+  }, [covered])
+  const best = covered ? moments?.find((m) => m.embeddable) : undefined
+  const canLesson = covered && !scope && !!moments?.length && (map ? map.counts.main + map.counts.mention >= 2 : true)
   // before anything plays, the player offers the two ways in
   const idleCard = !now && searched ? (
     <div className="card card-idle">
       <p className="card-step">You asked</p>
       <p className="card-title">{asked}</p>
       <p className="card-why">
-        {moments?.length ? 'Click any time in the answer or on the map below, or start here.' : 'Nothing in the course matches this.'}
+        {!covered ? 'The course doesn\u2019t explain this. The closest moments are under Moments, in case they help.'
+          : moments?.length ? 'Click any time in the answer or on the map below, or start here.' : 'Nothing in the course matches this.'}
       </p>
       <div className="card-actions">
         {best && <button className="btn btn-primary" onClick={() => play(best)}>Play the best moment</button>}
@@ -129,7 +138,7 @@ export default function App() {
   const tabs: { id: Tab; label: string; open: () => void; show: boolean; count?: number }[] = [
     { id: 'answer', label: 'Answer', open: () => setTab('answer'), show: true },
     { id: 'lesson', label: 'Lesson', open: openLesson, show: canLesson },
-    { id: 'summary', label: 'Summary', open: openSummary, show: !scope },
+    { id: 'summary', label: 'Summary', open: openSummary, show: covered && !scope },
     { id: 'moments', label: 'Moments', open: () => setTab('moments'), show: true, count: moments?.length ?? 0 },
   ]
 
@@ -217,7 +226,10 @@ export default function App() {
 
               {/* the lesson stays mounted while other tabs are open, so playback keeps going */}
               <div hidden={tab !== 'lesson'}>
-                {lesson?.status === 'done' && (
+                {lesson?.status === 'done' && !lesson.data.clips.length && (
+                  <p className="panel-note">{lesson.data.notes[0] ?? 'The course doesn\u2019t teach this, so there\u2019s no lesson for it.'}</p>
+                )}
+                {lesson?.status === 'done' && lesson.data.clips.length > 0 && (
                   <LessonPanel lesson={lesson.data} player={player} endedTick={endedTick} setOverlay={setOverlay}
                     onExit={() => { setLesson(null); setOverlay(null); setTab('answer') }} />
                 )}

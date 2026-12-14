@@ -1,3 +1,4 @@
+import pytest
 """Fast tests for the pure logic (no models, no network). Run: python -m pytest backend/tests"""
 import sys
 from pathlib import Path
@@ -191,3 +192,24 @@ def test_topic_summary_drops_sentences_without_a_supported_citation(monkeypatch)
     assert [p["text"] for p in r["points"]] == ["A retriever fetches relevant documents from a data source."]
     assert r["summary"].endswith("[[1]]") and len(r["citations"]) == 1
     assert r["stats"]["proposed"] == 3 and len(r["stats"]["dropped"]) == 2
+
+
+def test_lesson_refuses_only_weak_topics(monkeypatch):
+    from lecturemap import lesson as L
+    cands = [{"id": f"c{i}", "kind": "main", "label": "Video 12", "chapter": "x", "start": 60.0 * i, "end": 60.0 * i + 90,
+              "excerpt": "vector store code"} for i in (1, 2)]
+    sent = []
+
+    def fake_chat(msgs, **k):
+        sent.append(msgs[0]["content"])
+        return '{"not_covered": true, "clips": []}'
+    monkeypatch.setattr("lecturemap.groq_client.chat", fake_chat)
+    monkeypatch.setattr(L, "candidates", lambda t: (cands, {"low_confidence": True}))
+    r = L.build_lesson("What is Kubernetes?")
+    assert r["not_covered"] and r["clips"] == [] and "weak matches" in sent[-1]
+    # a confident topic never gets the refusal rule, so the model can't refuse it
+    monkeypatch.setattr(L, "candidates", lambda t: (cands, {"low_confidence": False}))
+    monkeypatch.setattr(L, "fallback", lambda c: [])
+    with pytest.raises(KeyError):  # the stub candidates stop at clip top-up; only the prompt matters here
+        L.build_lesson("vector stores")
+    assert len(sent) == 2 and "weak matches" not in sent[-1]

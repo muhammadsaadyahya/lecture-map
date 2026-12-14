@@ -29,7 +29,9 @@ export function TopicMap({ map, topic, onPlay, now, onLesson, onSummary, lessonB
       <header className="hero-head">
         <h2 className="hero-title">Where it comes up</h2>
         <p className="hero-sum">
-          {found.length
+          {found.length && main === 0
+            ? <>Not explained in any video. Mentioned in passing {mention} {mention === 1 ? 'time' : 'times'}, across {found.length} of {map.videos.length} videos.</>
+            : found.length
             ? <>Explained in {main} {main === 1 ? 'place' : 'places'}, mentioned in {mention} more, across {found.length} of {map.videos.length} videos.</>
             : <>No video spends time on this.</>}
           {map.low_confidence && found.length > 0 && <> These are weak matches, so the course may not really cover it.</>}
