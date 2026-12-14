@@ -1,0 +1,1264 @@
+{
+ "run": "2026-12-14 14:23",
+ "judge_model": "qwen/qwen3.8-27b",
+ "prompt_version": 1,
+ "lessons": [
+  {
+   "topic": "retrievers",
+   "title": "Understanding Retrievers",
+   "n_clips": 4,
+   "total_min": 21.3,
+   "proposed": 4,
+   "kept_as_proposed": 4,
+   "fixed": 0,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 13",
+     "start": 122.0,
+     "end": 600.0,
+     "card": "What are Retrievers",
+     "why": "Introduces retrievers, their types and how they act as runnables in LangChain",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 15",
+     "start": 436.0,
+     "end": 496.0,
+     "card": "Simple Retriever Demo",
+     "why": "Shows a basic similarity-search retriever embedding a query and fetching documents",
+     "kind": "mention"
+    },
+    {
+     "n": 3,
+     "label": "Video 13",
+     "start": 2035.0,
+     "end": 2499.0,
+     "card": "Multi-Query Retriever",
+     "why": "Demonstrates the multi-query retriever and compares it with a standard similarity retriever",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 13",
+     "start": 2791.0,
+     "end": 3069.0,
+     "card": "More Retriever Types",
+     "why": "Explains why many retrievers exist and previews additional specialized retrievers",
+     "kind": "main"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "y",
+      "reason": "Defines retrievers and their role in LangChain"
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Demonstrates basic similarity search retriever setup"
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Explains multi-query retriever mechanism"
+     },
+     {
+      "n": 4,
+      "on_topic": "yes",
+      "reason": "Introduces contextual compression retriever"
+     }
+    ],
+    "order": "yes",
+    "order_reason": "The lesson progresses logically from basic definitions to simple implementations, then to advanced variations like multi-query and compression retrievers."
+   },
+   "on_topic": 1.0,
+   "order": "yes"
+  },
+  {
+   "topic": "text splitters",
+   "title": "Text Splitters Overview",
+   "n_clips": 4,
+   "total_min": 10.6,
+   "proposed": 4,
+   "kept_as_proposed": 3,
+   "fixed": 1,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 1",
+     "start": 882.0,
+     "end": 942.0,
+     "card": "Chunking Basics",
+     "why": "Introduces why PDFs need to be divided into small chunks and basic chunking strategies",
+     "kind": "mention"
+    },
+    {
+     "n": 2,
+     "label": "Video 14",
+     "start": 2601.0,
+     "end": 2760.0,
+     "card": "Splitter Types",
+     "why": "Explains the main text splitters in LangChain like recursive character and semantic chunker",
+     "kind": "main"
+    },
+    {
+     "n": 3,
+     "label": "Video 11",
+     "start": 2325.6,
+     "end": 2685.6,
+     "card": "Document-Structure Splitter",
+     "why": "Details the document-based text splitter for non-plain-text documents",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 15",
+     "start": 887.0,
+     "end": 945.0,
+     "card": "Code Demo",
+     "why": "Shows practical code using Recursive Character Text Splitter with chunk size and overlap settings",
+     "kind": "mention"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Introduces the need to divide PDFs into small chunks."
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Defines text chunking as breaking large documents into smaller ones."
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Details specific splitter types like recursive character and document-based."
+     },
+     {
+      "n": 4,
+      "on_topic": "yes",
+      "reason": "Demonstrates practical code for splitting a transcript into chunks."
+     }
+    ],
+    "order": "yes",
+    "order_reason": "The lesson progresses logically from the concept of why chunking is needed, to defining the process, to specific splitter types, and finally to a code demonstration."
+   },
+   "on_topic": 1.0,
+   "order": "yes"
+  },
+  {
+   "topic": "output parsers",
+   "title": "Output Parsers Overview",
+   "n_clips": 4,
+   "total_min": 18.2,
+   "proposed": 4,
+   "kept_as_proposed": 2,
+   "fixed": 2,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 6",
+     "start": 370.2,
+     "end": 730.2,
+     "card": "String Output Parser",
+     "why": "Introduces the simplest parser that returns raw LLM text as a string",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 6",
+     "start": 1650.0,
+     "end": 1860.0,
+     "card": "JSON Output Parser",
+     "why": "Shows how to parse LLM responses into structured JSON using the parse method",
+     "kind": "main"
+    },
+    {
+     "n": 3,
+     "label": "Video 6",
+     "start": 2832.0,
+     "end": 3192.0,
+     "card": "Pydantic Output Parser",
+     "why": "Explains using Pydantic models for typed, validated output and compares it to earlier parsers",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 8",
+     "start": 3887.0,
+     "end": 4047.0,
+     "card": "Custom Parser Demo",
+     "why": "Demonstrates building a custom dummy string output parser as a runnable component",
+     "kind": "main"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Introduces the simplest String Output Parser"
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Demonstrates parsing LLM responses into JSON"
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Explains Pydantic models for typed output"
+     },
+     {
+      "n": 4,
+      "on_topic": "partly",
+      "reason": "Focuses on Runnable chains, only briefly mentions custom parsers"
+     }
+    ],
+    "order": "yes",
+    "order_reason": "The clips progress logically from the simplest parser to structured formats and finally to advanced custom implementations."
+   },
+   "on_topic": 0.875,
+   "order": "yes"
+  },
+  {
+   "topic": "how RAG works",
+   "title": "How RAG Works",
+   "n_clips": 4,
+   "total_min": 10.9,
+   "proposed": 4,
+   "kept_as_proposed": 4,
+   "fixed": 0,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 10",
+     "start": 382.0,
+     "end": 656.0,
+     "card": "What is RAG?",
+     "why": "Provides a clear introduction to RAG applications and sets the stage for deeper learning",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 14",
+     "start": 51.0,
+     "end": 260.0,
+     "card": "RAG Conceptual Overview",
+     "why": "Explains the concept of RAG, its needs, and how it functions with examples",
+     "kind": "main"
+    },
+    {
+     "n": 3,
+     "label": "Video 14",
+     "start": 2150.0,
+     "end": 2260.0,
+     "card": "RAG High-Level Components",
+     "why": "Breaks down the two core concepts of a RAG system: information retrieval and generation",
+     "kind": "mention"
+    },
+    {
+     "n": 4,
+     "label": "Video 14",
+     "start": 3300.0,
+     "end": 3360.0,
+     "card": "RAG Architecture Basics",
+     "why": "Shows the basic architecture and hints at how improvements lead to advanced RAG systems",
+     "kind": "mention"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Defines RAG and explains the core mechanism of using an external knowledge base."
+     },
+     {
+      "n": 2,
+      "on_topic": "partly",
+      "reason": "Introductory overview and motivation for RAG, but lacks specific technical details in this segment."
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Demonstrates the prompt engineering aspect of RAG, showing how context is injected into the LLM."
+     },
+     {
+      "n": 4,
+      "on_topic": "yes",
+      "reason": "Summarizes the RAG pipeline architecture and flow from query to response."
+     }
+    ],
+    "order": "partly",
+    "order_reason": "The sequence starts with a definition, moves to a general intro, then jumps to specific implementation details (prompting) before concluding with the architecture summary, which is slightly non-linear."
+   },
+   "on_topic": 0.875,
+   "order": "partly"
+  },
+  {
+   "topic": "vector stores",
+   "title": "Understanding Vector Stores",
+   "n_clips": 5,
+   "total_min": 13.2,
+   "proposed": 5,
+   "kept_as_proposed": 4,
+   "fixed": 1,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 12",
+     "start": 1093.5,
+     "end": 1453.5,
+     "card": "What is a Vector Store?",
+     "why": "Defines vector stores and their core features",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 2",
+     "start": 2217.0,
+     "end": 2275.0,
+     "card": "Why Store Vectors?",
+     "why": "Explains the need for a dedicated vector database",
+     "kind": "mention"
+    },
+    {
+     "n": 3,
+     "label": "Video 14",
+     "start": 2802.0,
+     "end": 2960.0,
+     "card": "Saving Vectors with Metadata",
+     "why": "Shows how to store vectors together with original text and metadata",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 13",
+     "start": 951.0,
+     "end": 1110.0,
+     "card": "Creating a Vector Store Retriever",
+     "why": "Demonstrates building a retriever that queries the vector store",
+     "kind": "main"
+    },
+    {
+     "n": 5,
+     "label": "Video 12",
+     "start": 2975.0,
+     "end": 3031.0,
+     "card": "Switching Vector Store Implementations",
+     "why": "Guides re-implementing code for different vector store backends",
+     "kind": "mention"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Defines vector stores and core features"
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Explains the need to store vectors"
+     },
+     {
+      "n": 3,
+      "on_topic": "partly",
+      "reason": "Focuses on embedding generation rather than the store itself"
+     },
+     {
+      "n": 4,
+      "on_topic": "yes",
+      "reason": "Explains how to retrieve from a vector store"
+     },
+     {
+      "n": 5,
+      "on_topic": "yes",
+      "reason": "Demonstrates CRUD operations and backend switching"
+     }
+    ],
+    "order": "partly",
+    "order_reason": "The sequence is mostly logical (definition -> need -> retrieval -> implementation), but Clip 3 (embedding generation) interrupts the flow between the need for storage and the retrieval mechanism."
+   },
+   "on_topic": 0.9,
+   "order": "partly"
+  },
+  {
+   "topic": "prompt templates",
+   "title": "Prompt Templates Overview",
+   "n_clips": 4,
+   "total_min": 19.5,
+   "proposed": 4,
+   "kept_as_proposed": 3,
+   "fixed": 1,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 4",
+     "start": 1362.0,
+     "end": 1722.0,
+     "card": "Static vs Dynamic",
+     "why": "Introduces what prompt templates are and the difference between static and dynamic templates.",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 4",
+     "start": 3441.0,
+     "end": 3801.0,
+     "card": "Chat Prompt Templates",
+     "why": "Shows how to create chat-style prompt templates with system and human messages.",
+     "kind": "main"
+    },
+    {
+     "n": 3,
+     "label": "Video 7",
+     "start": 792.0,
+     "end": 1030.0,
+     "card": "Sequential Chain Usage",
+     "why": "Demonstrates using prompt templates inside a sequential chain to build multi-step workflows.",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 6",
+     "start": 638.0,
+     "end": 848.0,
+     "card": "Structured Output Parser",
+     "why": "Explains combining prompt templates with output parsers for structured responses.",
+     "kind": "main"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Directly demonstrates creating a static prompt template with variables."
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Introduces chat prompt templates with system and human roles."
+     },
+     {
+      "n": 3,
+      "on_topic": "partly",
+      "reason": "Focuses on chains and parsers, using templates as a component but not teaching template syntax."
+     },
+     {
+      "n": 4,
+      "on_topic": "partly",
+      "reason": "Mentions using prompt templates for dynamic prompts but focuses on structured output flow."
+     }
+    ],
+    "order": "yes",
+    "order_reason": "The lesson progresses from basic template creation to chat templates, then to advanced usage in chains and structured outputs."
+   },
+   "on_topic": 0.75,
+   "order": "yes"
+  },
+  {
+   "topic": "runnables",
+   "title": "Understanding Runnables in LangChain",
+   "n_clips": 5,
+   "total_min": 31.6,
+   "proposed": 5,
+   "kept_as_proposed": 5,
+   "fixed": 0,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 8",
+     "start": 0.0,
+     "end": 480.0,
+     "card": "Runnable Overview",
+     "why": "Explains what runnables are and why they are essential for using chains",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 8",
+     "start": 2025.0,
+     "end": 2387.0,
+     "card": "What Are Runnables?",
+     "why": "Defines a runnable as a unit of work that takes input and returns a result",
+     "kind": "main"
+    },
+    {
+     "n": 3,
+     "label": "Video 8",
+     "start": 3188.0,
+     "end": 3600.0,
+     "card": "Runnable Code Demo",
+     "why": "Shows how to invoke a list of runnables programmatically",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 9",
+     "start": 249.0,
+     "end": 720.0,
+     "card": "RunnableSequence Primitive",
+     "why": "Demonstrates connecting multiple runnables sequentially with RunnableSequence",
+     "kind": "main"
+    },
+    {
+     "n": 5,
+     "label": "Video 9",
+     "start": 1250.0,
+     "end": 1420.0,
+     "card": "RunnablePassthrough Primitive",
+     "why": "Introduces a passthrough runnable that returns input unchanged, an advanced primitive",
+     "kind": "main"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Introduces the topic and its importance"
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Defines the core concept and interface"
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Explains the problem runnables solve via code context"
+     },
+     {
+      "n": 4,
+      "on_topic": "yes",
+      "reason": "Details the standardization mechanism and sequence"
+     },
+     {
+      "n": 5,
+      "on_topic": "partly",
+      "reason": "Focuses on parallel execution rather than the specific passthrough primitive"
+     }
+    ],
+    "order": "yes",
+    "order_reason": "The clips progress logically from introduction and definition to problem context, implementation details, and advanced usage patterns."
+   },
+   "on_topic": 0.9,
+   "order": "yes"
+  },
+  {
+   "topic": "tool calling",
+   "title": "Tool Calling Overview",
+   "n_clips": 4,
+   "total_min": 12.3,
+   "proposed": 4,
+   "kept_as_proposed": 3,
+   "fixed": 1,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Bonus",
+     "start": 4221.0,
+     "end": 4281.0,
+     "card": "What is Tool Calling",
+     "why": "Introduces the concept of tool calling as a way for LLMs to use external tools.",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 17",
+     "start": 684.5,
+     "end": 1044.5,
+     "card": "Tool Calling Process",
+     "why": "Explains when and how an LLM decides to invoke a tool during a conversation.",
+     "kind": "main"
+    },
+    {
+     "n": 3,
+     "label": "Video 17",
+     "start": 2774.0,
+     "end": 2934.0,
+     "card": "Currency Conversion Demo",
+     "why": "Shows practical code that captures and processes tool calls in a real example.",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Bonus",
+     "start": 5566.0,
+     "end": 5725.0,
+     "card": "API Tool Calling Details",
+     "why": "Demonstrates the required API settings to enable tool calling in the generate method.",
+     "kind": "main"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Defines the concept of tool calling"
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Explains the decision process for invoking tools"
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Demonstrates handling tool calls in code"
+     },
+     {
+      "n": 4,
+      "on_topic": "partly",
+      "reason": "Focuses on defining tool schemas rather than the calling mechanism"
+     }
+    ],
+    "order": "yes",
+    "order_reason": "The clips progress logically from conceptual definition to process explanation, then to practical code implementation, and finally to specific API configuration details."
+   },
+   "on_topic": 0.875,
+   "order": "yes"
+  },
+  {
+   "topic": "structured output",
+   "title": "Structured Output Basics",
+   "n_clips": 5,
+   "total_min": 27.9,
+   "proposed": 5,
+   "kept_as_proposed": 1,
+   "fixed": 4,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 5",
+     "start": 129.8,
+     "end": 489.8,
+     "card": "What is Structured Output",
+     "why": "Introduces structured vs unstructured output and why it matters",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 5",
+     "start": 1464.5,
+     "end": 1824.5,
+     "card": "TypedDict Example",
+     "why": "Shows how to get structured sentiment and summary using TypedDict without explicit prompts",
+     "kind": "main"
+    },
+    {
+     "n": 3,
+     "label": "Video 5",
+     "start": 3418.0,
+     "end": 3778.0,
+     "card": "Pydantic Schema Usage",
+     "why": "Demonstrates defining a JSON schema and using a Pydantic class for structured output",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 6",
+     "start": 2224.0,
+     "end": 2584.0,
+     "card": "Structured Output Parser",
+     "why": "Explains parsing LLM responses with LangChain's StructuredOutputParser and handling result content",
+     "kind": "main"
+    },
+    {
+     "n": 5,
+     "label": "Video 6",
+     "start": 71.0,
+     "end": 304.0,
+     "card": "Recap of Structured Output",
+     "why": "Summarizes how to work with models that can produce structured output and introduces the with_structured_output function",
+     "kind": "main"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "yes",
+      "reason": "Defines unstructured vs structured output"
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Demonstrates TypedDict implementation"
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Covers Pydantic and JSON schemas"
+     },
+     {
+      "n": 4,
+      "on_topic": "yes",
+      "reason": "Explains StructuredOutputParser usage"
+     },
+     {
+      "n": 5,
+      "on_topic": "yes",
+      "reason": "Recaps concepts and introduces function"
+     }
+    ],
+    "order": "partly",
+    "order_reason": "The final clip is a recap of previous material, which disrupts the linear progression from basics to advanced techniques."
+   },
+   "on_topic": 1.0,
+   "order": "partly"
+  },
+  {
+   "topic": "chat history",
+   "title": "Chat History Basics",
+   "n_clips": 5,
+   "total_min": 18.6,
+   "proposed": 5,
+   "kept_as_proposed": 4,
+   "fixed": 1,
+   "dropped": 0,
+   "topped_up": 0,
+   "overlaps": 0,
+   "low_confidence": false,
+   "model": "openai/gpt-oss-120b",
+   "clips": [
+    {
+     "n": 1,
+     "label": "Video 3",
+     "start": 692.0,
+     "end": 851.0,
+     "card": "LLM Memory Limits",
+     "why": "Explains that large language models have no built-in memory and why chat history must be managed externally",
+     "kind": "main"
+    },
+    {
+     "n": 2,
+     "label": "Video 2",
+     "start": 2500.0,
+     "end": 2610.0,
+     "card": "Memory Types",
+     "why": "Introduces different memory strategies like conversation buffer window to limit chat history size",
+     "kind": "mention"
+    },
+    {
+     "n": 3,
+     "label": "Video 4",
+     "start": 2560.0,
+     "end": 2819.0,
+     "card": "Chat History Problem",
+     "why": "Shows the practical issue of accumulating messages in a chatbot and why it matters",
+     "kind": "main"
+    },
+    {
+     "n": 4,
+     "label": "Video 4",
+     "start": 3160.0,
+     "end": 3391.0,
+     "card": "Printing History",
+     "why": "Demonstrates code to retrieve and display the full chat history in Python",
+     "kind": "main"
+    },
+    {
+     "n": 5,
+     "label": "Video 4",
+     "start": 4147.0,
+     "end": 4507.0,
+     "card": "Message Placeholder",
+     "why": "Shows an advanced technique using a placeholder to maintain context across new messages",
+     "kind": "main"
+    }
+   ],
+   "judge": {
+    "clips": [
+     {
+      "n": 1,
+      "on_topic": "partly",
+      "reason": "Defines chat models and their input/output structure, providing necessary context but not directly teaching history management."
+     },
+     {
+      "n": 2,
+      "on_topic": "yes",
+      "reason": "Introduces the concept of Memory in LangChain to solve the lack of built-in memory, directly addressing chat history."
+     },
+     {
+      "n": 3,
+      "on_topic": "yes",
+      "reason": "Demonstrates the practical problem of missing context and explains the need to maintain and send chat history."
+     },
+     {
+      "n": 4,
+      "on_topic": "yes",
+      "reason": "Shows code implementation for appending messages and printing the full chat history."
+     },
+     {
+      "n": 5,
+      "on_topic": "yes",
+      "reason": "Explains advanced usage of MessagePlaceholder for loading and managing chat history across sessions."
+     }
+    ],
+    "order": "yes",
+    "order_reason": "The lesson progresses logically from defining chat models and the memory problem, to basic manual history management, and finally to advanced placeholder techniques."
+   },
+   "on_topic": 0.9,
+   "order": "yes"
+  }
+ ],
+ "video_summaries": [
+  {
+   "video": "Video 2",
+   "title": "LangChain Components",
+   "n_points": 7,
+   "timestamps_valid": "7/7",
+   "chapters_touched": "7/9",
+   "supported": 0.857,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly lists the six components: models, prompts, chains, memory, indexes, agents."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript describes the problem of changing code for different APIs, implying LangChain solves this standardization issue."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript states prompts are sensitive and changing one word significantly changes output."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript defines chains as components to build pipelines where output flows to next steps."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript quotes definition: indexes connect app to external knowledge like PDFs, websites, databases."
+    },
+    {
+     "n": 6,
+     "supported": "partly",
+     "reason": "Transcript introduces Memory and mentions 'most frequently used' type but does not explicitly name 'Conversation Buffer Memory' or detail its mechanism in this snippet."
+    },
+    {
+     "n": 7,
+     "supported": "partly",
+     "reason": "Transcript introduces Agents and mentions LLM capabilities (NLU/generation) but does not explicitly state they combine reasoning with tool access to perform actions beyond chat in this specific snippet."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 28,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 6",
+   "title": "Output Parsers in LangChain",
+   "n_points": 7,
+   "timestamps_valid": "7/7",
+   "chapters_touched": "5/7",
+   "supported": 0.857,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines output parsers as converting raw LLM responses to structured formats like JSON, CSV, Pydantic, ensuring consistency and validation."
+    },
+    {
+     "n": 2,
+     "supported": "no",
+     "reason": "Transcript at 4:55 repeats the definition from point 1 and does not list the four specific parsers."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript states String Output Parser converts LLM response to string and eliminates need to access result.content manually."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript explicitly states the JSON Output Parser forces an LLM to send its output in JSON format."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript explains that the JSON output parser cannot enforce a specific structure/schema (e.g., specific keys like Fact One, Fact Two)."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript defines Structured Output Parser as extracting structured JSON based on pre-defined field schemas and notes schema enforcement as its benefit."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript defines Pydantic Output Parser as using Pydantic models to enforce schema validation and mentions strict schema enforcement and type safety."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 29,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 8",
+   "title": "What are Runnables in LangChain",
+   "n_points": 7,
+   "timestamps_valid": "7/7",
+   "chapters_touched": "4/8",
+   "supported": 0.643,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "no",
+     "reason": "Transcript discusses history and demand for LLM apps, not runnables as building blocks for chains."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript explicitly lists loading, splitting, embedding, storing, and retrieving as tasks beyond LLM calls."
+    },
+    {
+     "n": 3,
+     "supported": "partly",
+     "reason": "Transcript lists components but does not explicitly state they connect via 'runnables' to assemble apps."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript describes the idea of automating prompt creation and LLM calls to replace manual coding."
+    },
+    {
+     "n": 5,
+     "supported": "no",
+     "reason": "Transcript mentions RetrievalQA chain but does not cite specific line counts (36 to 32)."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript defines a Runnable as a unit of work that takes input, processes it, and gives output."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript demonstrates chaining components (template, LLM, parser) using the invoke method without custom functions."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 39,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 13",
+   "title": "Retrievers in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "6/10",
+   "supported": 0.938,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines retriever as fetching relevant documents from a data source in response to a query."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript states all retrievers are Runnables, implying they can be chained like other Runnable types."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript categorizes by data source and explicitly mentions Wikipedia and vector store based examples."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript introduces categorization by retrieval strategy and mentions MMR; Multi-Query is covered in the broader context of different types."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript confirms it queries Wikipedia, retrieves relevant articles, and returns LangChain Documents."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript describes converting docs/queries to vectors and using semantic similarity search in a vector store."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript introduces MMR as a strategy to handle redundancy by selecting diverse yet relevant documents."
+    },
+    {
+     "n": 8,
+     "supported": "partly",
+     "reason": "Transcript mentions using a 'multi' (query) search and building a vector store, but does not explicitly show the `MultiQueryRewriter` or `from_llm` code syntax."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 28,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 15",
+   "title": "YouTube Chatbot using LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "3/6",
+   "supported": 0.688,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly states creating a RAG-based system to chat in real time with any YouTube video."
+    },
+    {
+     "n": 2,
+     "supported": "partly",
+     "reason": "Transcript mentions chatting and understanding content, but does not explicitly list 'summarize' or 'clarify doubts' as specific features."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript outlines the RAG architecture and explicitly mentions loading the transcript as the first step, implying the subsequent RAG stages."
+    },
+    {
+     "n": 4,
+     "supported": "no",
+     "reason": "Transcript only mentions fetching the transcript and that it can be done in many ways; it does not mention YouTube API or LangChain bugs."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript confirms using RecursiveCharacterTextSplitter, chunk size 1000, overlap 200, and resulting in 168 chunks."
+    },
+    {
+     "n": 6,
+     "supported": "partly",
+     "reason": "Transcript mentions converting chunks to vectors and storing in vector store, but does not specify 'OpenAI embeddings' or 'generating an ID for each vector'."
+    },
+    {
+     "n": 7,
+     "supported": "partly",
+     "reason": "Transcript mentions creating a retriever and searching for closest vectors, but does not specify the number 'four'."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript describes building a chain where the invoke function triggers the pipeline automatically, passing outputs as inputs."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 27,
+   "model": "openai/gpt-oss-20b"
+  }
+ ],
+ "topic_summaries": [
+  {
+   "topic": "retrievers",
+   "method": "restated cited moments",
+   "n_points": 6,
+   "proposed": 6,
+   "dropped": 0,
+   "dropped_items": [],
+   "supported": 0.917,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines retriever as fetching relevant docs from data source in response to query."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript describes retriever as a function/block taking query input and outputting multiple document objects."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript states all LangChain retrievers are Runnables, allowing chaining."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript categorizes retrievers by data source, citing Wikipedia and vector store examples."
+    },
+    {
+     "n": 5,
+     "supported": "partly",
+     "reason": "Transcript mentions categorization by search strategy exists but does not name MMR or Multi Query in this segment."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript clarifies WikipediaRetriever is a true retrieval process, not just a loader, as it selects relevance."
+    }
+   ],
+   "points": [
+    "A retriever is a component that fetches relevant documents from a data source in response to a user’s query.",
+    "A retriever functions as a block that takes a user query as input and outputs multiple Document objects after searching a data source.",
+    "All retrievers in LangChain are Runnables, allowing them to be chained or plugged into existing chains for flexibility.",
+    "Retrievers can be categorized by data source type, such as Wikipedia Retriever or vector store based retrievers.",
+    "Retrievers can also be categorized by search strategy, including MMR Maximum Marginal Relevance and Multi Query retrievers.",
+    "WikipediaRetriever is a true retriever, not a loader, because it searches and selects relevant documents rather than loading all articles."
+   ]
+  },
+  {
+   "topic": "output parsers",
+   "method": "restated cited moments",
+   "n_points": 6,
+   "proposed": 6,
+   "dropped": 0,
+   "dropped_items": [],
+   "supported": 0.75,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines output parsers as converting raw responses to JSON, CSV, Pydantic models and ensuring consistency/validation."
+    },
+    {
+     "n": 2,
+     "supported": "no",
+     "reason": "Transcript at 4:55 repeats the definition from point 1 and does not list the four specific parsers."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript states String Output Parser converts response to string and eliminates need to access result.content."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript explicitly states JSON Output Parser forces LLM to send output in JSON format."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript defines Structured Output Parser as extracting structured JSON based on pre-defined field schemas and enforcing them."
+    },
+    {
+     "n": 6,
+     "supported": "partly",
+     "reason": "Transcript summarizes the parsers but does not explicitly state Pydantic validates the JSON in this specific segment; it only mentions using it for structured output."
+    }
+   ],
+   "points": [
+    "Output parsers convert raw LLM textual responses into structured formats like JSON, CSV, Pydantic models, ensuring consistency and validation.",
+    "The four most commonly used output parsers in LangChain are String Output Parser, JSON Output Parser, Structured Output Parser, and Pydantic Output Parser.",
+    "The String Output Parser simply takes the LLM response and returns it as a string, eliminating the need to access result.content manually.",
+    "The JSON Output Parser forces an LLM to return its output in JSON format.",
+    "Structured Output Parser extracts structured JSON based on pre-defined field schemas, allowing schema enforcement.",
+    "Pydantic Output Parser not only provides structured JSON but also validates it."
+   ]
+  },
+  {
+   "topic": "tool calling",
+   "method": "restated cited moments",
+   "n_points": 6,
+   "proposed": 6,
+   "dropped": 0,
+   "dropped_items": [],
+   "supported": 1.0,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines a tool as a Python function packaged for LLM understanding and calling."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript lists built-in tools for Google/Internet search, Wikipedia, and command line tools."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript confirms every tool has name, description, and arguments attributes."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript defines tool binding as registering tools so LLM knows availability, function, and input format."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript defines tool calling as LLM deciding to use a tool and generating structured output with name and arguments."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript describes tool execution as the programmer running the function with LLM-suggested inputs to get results."
+    }
+   ],
+   "points": [
+    "A tool is a Python function packaged so the LLM can understand and call it when needed.",
+    "LangChain offers built-in tools for common tasks like web search, Wikipedia lookup, and command line execution.",
+    "Any tool, built-in or custom, provides name, description, and arguments attributes that the LLM uses for tool calling.",
+    "Tool binding is the process of registering tools with an LLM so the LLM knows what tools are available, their functions, and input formats.",
+    "Tool calling is when an LLM decides during a conversation that it needs a tool and generates a structured output with the tool name and arguments.",
+    "Tool execution is the step where the programmer invokes the tool’s function with the LLM-provided arguments to obtain the result."
+   ]
+  }
+ ]
+}

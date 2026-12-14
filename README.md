@@ -77,9 +77,10 @@ Same judge (Qwen), which is a different model family from the lesson builder (gp
 - **Per-video summaries, 5 videos:**
   - 0.80 of points supported by the transcript at their timestamp (26 of 37 fully, 7 partly).
   - All timestamps are valid.
-- **Topic summaries, 3 topics:** 0.55 supported. This is the weakest feature and a known issue:
-  - Fixed: citations could land minutes away from their content.
-  - Remaining: the model still adds generalisations the excerpts don't make.
+- **Topic summaries, 3 topics:** 0.89 supported (0.92 / 0.75 / 1.00), up from 0.55 when the model wrote them freely.
+  - Each sentence now restates one cited moment (a verified video-summary point or a transcript excerpt).
+  - Code drops any sentence whose citation isn't a real source, or whose words aren't found at that moment.
+  - Remaining miss: "output parsers" lists the four parsers at a moment where the judge's 160-word window only shows the definition.
 
 ## How it works
 
@@ -93,7 +94,7 @@ Same judge (Qwen), which is a different model family from the lesson builder (gp
 - **Evals:** `python evals/run_evals.py tune` compares models, chunk text, diversity strategies and the not-covered floor on `evals/golden.json`; `heldout` scores `evals/heldout.json` once with the frozen setup in `evals/final_setup.json`. Stop the API first (local Qdrant allows one process).
 - **Answers:** the top 6 chunks (English, trimmed to fit Groq's 8k tokens/minute) go to `openai/gpt-oss-120b`, which must answer only from them and cite like `[Video 12 @ 27:44]`. Code parses every citation and keeps it only if that video and time fall inside a chunk that was sent; the rest are dropped and counted. No verified citation means the answer is replaced by "not covered in this playlist". Questions in Roman Urdu get Roman Urdu answers. Every Groq call is cached and logged to `data/cache/groq_usage.jsonl`.
 - **Lesson:** from the topic map's spans (explained-here first, up to 10), one Groq call picks 4–6 clips, orders them from basics to advanced and writes a title card and one line per clip. Code checks every clip: it must sit inside its span (±3 s) and last 40 s–8 min, otherwise it's replaced by a safe window around the span's strongest minute; overlapping clips are dropped and the lesson is topped up to 4. The player shows each title card, plays the clip to its end time, then moves on, with a segmented progress bar.
-- **Summaries:** each video is summarised once, offline (`cli summarize`), map-reduce style on `openai/gpt-oss-20b` (a separate quota from answers): one call per ~10-minute part lists its key points with the time of the transcript line each came from, then one call picks the 6–8 most useful. Code keeps a point only if its time falls inside that part and its key words appear in the transcript there; the final points must reuse a verified point's time. Topic summaries use the lesson's candidate spans and the same citation checker as answers (a bullet without a verified time is dropped). "Summarise 10 minutes from here" makes one call over that stretch of transcript; longer ranges reuse the cached per-video points.
+- **Summaries:** each video is summarised once, offline (`cli summarize`), map-reduce style on `openai/gpt-oss-20b` (a separate quota from answers): one call per ~10-minute part lists its key points with the time of the transcript line each came from, then one call picks the 6–8 most useful. Code keeps a point only if its time falls inside that part and its key words appear in the transcript there; the final points must reuse a verified point's time. Topic summaries restate cited moments only: the model may use the verified video-summary points inside each topic-map span and the span's transcript excerpt, one source per sentence, and code drops any sentence whose source id is invalid or fewer than half of whose content words appear at that moment. "Summarise 10 minutes from here" makes one call over that stretch of transcript; longer ranges reuse the cached per-video points.
 - **Playback:** YouTube IFrame Player API, `loadVideoById({startSeconds})`. If a video can't be embedded, the app links to `watch?v=ID&t=Ns` instead.
 
 ## Tests

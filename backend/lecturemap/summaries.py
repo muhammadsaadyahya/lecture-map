@@ -51,12 +51,12 @@ REDUCE_SYSTEM = """Below are the {n} key points (P1, P2, ...) of one lecture vid
 
 Return JSON only: {{"overview": "...", "points": [{{"id": "P3", "point": "..."}}]}} with at most {hi} points."""
 
-TOPIC_SYSTEM = """You summarise what a lecture playlist (CampusX, "Generative AI using LangChain") teaches about a TOPIC, using ONLY the SOURCES (English translations of Hindi/Urdu lecture excerpts).
+TOPIC_SYSTEM = """You restate what a lecture playlist (CampusX, "Generative AI using LangChain") teaches about a TOPIC. You may ONLY restate the SOURCES. Each source is one moment in one video: a NOTE (a checked summary point) or an EXCERPT (English translation of the Hindi/Urdu transcript).
 
-- Write {lo}-{hi} bullet points ("- "), ordered from basics to advanced.
-- Use only facts stated in the SOURCES. No outside knowledge.
-- End every bullet with one citation like [Video 12 @ 27:44]: a label from the SOURCES and a time inside that source's range.
-- If the SOURCES don't actually teach the topic, reply with exactly: NOT_COVERED
+Return JSON: {{"points": [{{"source": "S3", "sentence": "..."}}]}} with {lo}-{hi} points, ordered from basics to advanced.
+- Each point is ONE sentence that states only what its one cited source says at that moment. Reuse the NOTE's wording where you can.
+- No general statements, no introductions or conclusions, no outside knowledge, and never combine facts from two sources in one sentence.
+- Skip sources that are not about the TOPIC. If none are, return {{"points": []}}.
 - {lang_rule}"""
 
 _STOP = set("""about above after again also always because been before being below between both could does doing
@@ -298,41 +298,104 @@ def _span_excerpt(c: dict) -> tuple[str, float, float]:
     return text, cs[i]["start"], end
 
 
-def topic_summary(topic: str) -> dict:
+TOPIC_COVERAGE = 0.5  # share of a sentence's content words that must appear at the cited moment
+TOPIC_MAX_SOURCES = 28
+
+
+def _coverage(sentence: str, text: str) -> float:
+    w = _words(sentence)
+    return len(w & _words(text)) / len(w) if w else 0.0
+
+
+def _sentences(t: str) -> list[str]:
+    return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-Z])", t) if x.strip()]
+
+
+def topic_sources(topic: str) -> tuple[list[dict], dict]:
+    """The moments a topic summary may cite: the verified per-video summary points inside each topic-map span, plus
+    the span's transcript excerpt. Each carries the transcript at its moment, which every sentence is checked against."""
     from .lesson import candidates
-    lang = question_language(topic)
     cands, m = candidates(topic)
-    base = {"topic": topic, "language": lang, "low_confidence": m["low_confidence"], "model": SUMMARY_MODEL}
-    refuse = {**base, "summary": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": []}
-    if not cands:
-        return refuse
-    sources = []
+    out = []
     for c in cands:
+        cs = _chunks(c["video_id"])
+        starts = [x["start"] for x in cs]
+
+        def at(t: float) -> tuple[dict, str]:
+            i = max(0, min(range(len(cs)), key=lambda i: abs(starts[i] - t)))
+            return cs[i], " ".join(x["full"] for x in cs[i:i + 2])
+
+        base = {"label": c["label"], "video_id": c["video_id"], "video_no": c["video_no"], "title": c["title"]}
+        s = load_summary(c["video_id"])
+        for part in (s or {}).get("parts", []):
+            for p in part["points"]:
+                if c["start"] - 30 <= p["t"] <= c["end"]:
+                    ch, window = at(p["t"])
+                    out.append({**base, "kind": "NOTE", "start": ch["start"], "end": ch["end"], "chapter": ch["chapter"],
+                                "chunk_index": f"{c['video_id']}@{ch['start']}", "text": p["text"],
+                                "check": p["text"] + " " + window})
         text, start, end = _span_excerpt(c)
-        sources.append({"label": c["label"], "start": start, "end": end, "video_id": c["video_id"],
-                        "chunk_index": c["id"], "video_no": c["video_no"], "title": c["title"],
-                        "chapter": c["chapter"], "text": text})
-    listing = "\n\n".join(f"[{s['label']} @ {clock(s['start'])}-{clock(s['end'])}] ({s['chapter']})\n{s['text']}"
-                          for s in sources)
-    from .groq_client import chat
-    raw = chat([{"role": "system", "content": TOPIC_SYSTEM.format(lo=4, hi=6, lang_rule=LANG_RULE[lang])},
-                {"role": "user", "content": f"SOURCES:\n\n{listing}\n\nTOPIC: {topic}"}],
-               model=SUMMARY_MODEL, max_tokens=2500, reasoning_effort="low", purpose="summary-topic").strip()
-    raw = raw.translate(str.maketrans({"【": "[", "】": "]", "：": ":", "–": "-", "—": "-"}))
-    if not raw or raw.upper().startswith(NOT_COVERED):
+        ch, window = at(start)
+        out.append({**base, "kind": "EXCERPT", "start": start, "end": end, "chapter": c["chapter"],
+                    "chunk_index": f"{c['video_id']}@{ch['start']}", "text": text, "check": text + " " + window})
+    seen, uniq = set(), []
+    for x in sorted(out, key=lambda x: (x["video_no"], x["start"], x["kind"] != "NOTE")):
+        if (x["video_id"], x["start"], x["text"]) not in seen:
+            seen.add((x["video_id"], x["start"], x["text"]))
+            uniq.append(x)
+    notes = [x for x in uniq if x["kind"] == "NOTE"]
+    excerpts = [x for x in uniq if x["kind"] == "EXCERPT"]
+    uniq = sorted(notes[:TOPIC_MAX_SOURCES - len(excerpts)] + excerpts, key=lambda x: (x["video_no"], x["start"]))
+    for i, x in enumerate(uniq, 1):
+        x["id"] = f"S{i}"
+    return uniq, m
+
+
+def topic_summary(topic: str) -> dict:
+    """Summary of a topic across the playlist, built only by restating cited moments. Code keeps a sentence only if
+    it cites a real source and most of its content words are found at that moment; everything else is dropped."""
+    lang = question_language(topic)
+    sources, m = topic_sources(topic)
+    base = {"topic": topic, "language": lang, "low_confidence": m["low_confidence"], "model": SUMMARY_MODEL,
+            "method": "restated cited moments"}
+    refuse = {**base, "summary": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": [], "points": []}
+    if not sources:
         return refuse
-    raw = normalise_citations(raw, sources).replace("**", "").replace("`", "")  # plain text: the UI shows no markdown
-    if re.search(r"[ऀ-ॿ]", raw):
-        raw = romanize(raw)
-    text, citations, stats = verify_citations(raw, sources)
-    # every point must carry a verified time: drop bullets that lost all their citations
-    lines = [ln for ln in text.splitlines() if ln.strip()]
-    kept = [ln for ln in lines if "[[" in ln]
-    stats["points_dropped"] = len(lines) - len(kept)
-    used = sorted({int(n) for n in re.findall(r"\[\[(\d+)\]\]", "\n".join(kept))})
-    renum = {old: new for new, old in enumerate(used, 1)}
-    text = re.sub(r"\[\[(\d+)\]\]", lambda mm: f"[[{renum[int(mm.group(1))]}]]", "\n".join(kept))
-    citations = [{**c, "n": renum[c["n"]]} for c in citations if c["n"] in renum]
-    if not citations:
+    by_id = {x["id"]: x for x in sources}
+    listing = "\n\n".join(f"{x['id']} {x['kind']} [{x['label']} @ {clock(x['start'])}] ({x['chapter']})\n{x['text']}"
+                           for x in sources)
+    data = _call(TOPIC_SYSTEM.format(lo=4, hi=7, lang_rule=LANG_RULE[lang]),
+                 f"SOURCES:\n\n{listing}\n\nTOPIC: {topic}", "summary-topic", max_tokens=4000, effort="medium")
+    stats = {"sources": len(sources), "proposed": 0, "kept": 0, "dropped": []}
+    citations, points, index = [], [], {}
+    for p in data.get("points") or []:
+        if not isinstance(p, dict):
+            stats["dropped"].append("malformed point")
+            continue
+        src = by_id.get(str(p.get("source", "")).strip().strip("[]"))
+        text = _clean(p.get("sentence")).replace("**", "").replace("`", "")
+        if re.search(r"[\u0900-\u097f]", text):
+            text = romanize(text)
+        for sent in _sentences(text):
+            stats["proposed"] += 1
+            if src is None:
+                stats["dropped"].append(f"no valid citation: {sent[:60]}")
+                continue
+            cov = _coverage(sent, src["check"])
+            if lang == "en" and cov < TOPIC_COVERAGE or not supported(sent, src["check"]):
+                stats["dropped"].append(f"not said at {src['label']} {clock(src['start'])} ({cov:.0%}): {sent[:60]}")
+                continue
+            if any(q["text"] == sent for q in points):
+                continue
+            key = (src["video_id"], src["start"])
+            if key not in index:
+                index[key] = len(citations) + 1
+                citations.append({"n": index[key], "label": src["label"], "video_id": src["video_id"],
+                                  "video_no": src["video_no"], "title": src["title"], "chapter": src["chapter"],
+                                  "start": src["start"], "chunk_start": src["start"], "end": src["end"]})
+            points.append({"text": sent, "n": index[key], "kind": src["kind"]})
+    stats["kept"] = len(points)
+    if not points:
         return {**refuse, "stats": stats}
-    return {**base, "summary": text, "not_covered": False, "citations": citations, "stats": stats}
+    summary = "\n".join(f"- {q['text']} [[{q['n']}]]" for q in points)
+    return {**base, "summary": summary, "not_covered": False, "citations": citations, "points": points, "stats": stats}

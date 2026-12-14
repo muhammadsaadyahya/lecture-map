@@ -4,5 +4,10 @@
   "vector stores": "Clip 3 (Video 14, 46:42, saving vectors with metadata) is an implementation detail placed between 'why store vectors' and 'creating a retriever'; it belongs after the retriever clip.",
   "structured output": "The last clip (Video 6, 1:11) is the recap at the start of the next video, which reintroduces structured output from scratch; as intro-level material it belongs near the start, not after the StructuredOutputParser clip."
  },
- "topic_summaries": "Known issue (noted, not fixed yet): topic summaries are the least faithful feature. A first run scored 0.25-0.6 partly because of a bug: each source was labelled with its whole topic-map span (often several minutes) while the model only saw an excerpt from the span's strongest minute, so citations could land minutes away from their content. Sources now carry the excerpt's own time range, and the judge's reasons now refer to the right moments. The remaining gap is the model adding claims the excerpts don't make, mostly generalisations and glue between points ('improves retrieval quality', 'validates against a Pydantic model' cited to a recap). A likely fix is one bullet per excerpt with stricter wording."
+ "topic_summaries": "Before: the model wrote each topic summary freely from excerpts (run features_2026-12-14_1416, mean 0.55); the judge's reasons showed generalisations and glue the excerpts don't make. After: sentences may only restate one cited moment, and code checks each one against that moment. Mean 0.89, above the 0.8 bar, so the feature stays. No sentence was dropped by code in this run, so the gain comes from the sources and the prompt, and the check is a safety net. The two weaker verdicts on output parsers are the same moment the video 6 summary is marked down for (the list of four parsers comes just after the judge's 160-word window), and Pydantic 'validates' is said in the recap rather than at the cited time.",
+ "topic_before": {
+  "retrievers": 0.4,
+  "output parsers": 0.583,
+  "tool calling": 0.667
+ }
 }

@@ -175,3 +175,19 @@ def test_topic_source_range_is_the_excerpt_not_the_span(monkeypatch):
     text, start, end = summaries._span_excerpt(span)
     assert start == 300.0 and end == 410.0  # 140 words = the peak chunk + part of the next, not the whole 0-600 span
     assert len(text.replace(" …", "").split()) == summaries.TOPIC_EXCERPT_WORDS
+
+
+def test_topic_summary_drops_sentences_without_a_supported_citation(monkeypatch):
+    from lecturemap import summaries as s
+    src = {"id": "S1", "kind": "NOTE", "label": "Video 13", "video_id": "v", "video_no": 13, "title": "t",
+           "chapter": "c", "start": 120.0, "end": 150.0, "chunk_index": "v@120", "text": "A retriever fetches documents",
+           "check": "A retriever fetches relevant documents from a data source for the user query"}
+    monkeypatch.setattr(s, "topic_sources", lambda topic: ([src], {"low_confidence": False}))
+    monkeypatch.setattr(s, "_call", lambda *a, **k: {"points": [
+        {"source": "S1", "sentence": "A retriever fetches relevant documents from a data source."},
+        {"source": "S9", "sentence": "A retriever fetches relevant documents."},
+        {"source": "S1", "sentence": "Retrievers greatly improve accuracy in production systems everywhere."}]})
+    r = s.topic_summary("retrievers")
+    assert [p["text"] for p in r["points"]] == ["A retriever fetches relevant documents from a data source."]
+    assert r["summary"].endswith("[[1]]") and len(r["citations"]) == 1
+    assert r["stats"]["proposed"] == 3 and len(r["stats"]["dropped"]) == 2

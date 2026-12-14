@@ -177,18 +177,13 @@ def eval_topic_summary(topic: str, tries: int = 1) -> dict:
         return {"topic": topic, "pending": True, "reason": str(e)[:160]}
     if r.get("not_covered"):
         return {"topic": topic, "not_covered": True}
-    import re
     cites = {c["n"]: c for c in r["citations"]}
-    pts = []
-    for line in r["summary"].splitlines():
-        ns = [int(n) for n in re.findall(r"\[\[(\d+)\]\]", line)]
-        if not ns:
-            continue
-        c = cites[ns[0]]
-        text = re.sub(r"\[\[\d+\]\]", "", line).lstrip("-*• ").strip()
-        pts.append({"text": text, "clock": f"{c['label']} {clock(c['start'])}", "window": window(c["video_id"], c["start"])})
+    pts = [{"text": q["text"], "clock": f"{cites[q['n']]['label']} {clock(cites[q['n']]['start'])}",
+            "window": window(cites[q["n"]]["video_id"], cites[q["n"]]["start"])} for q in r.get("points") or []]
     score, verdicts = judge_points(pts)
-    return {"topic": topic, "n_points": len(pts), "dropped_uncited": r.get("stats", {}).get("points_dropped", 0),
+    st = r.get("stats", {})
+    return {"topic": topic, "method": r.get("method"), "n_points": len(pts), "proposed": st.get("proposed"),
+            "dropped": len(st.get("dropped") or []), "dropped_items": st.get("dropped") or [],
             "supported": score, "verdicts": verdicts, "points": [p["text"] for p in pts]}
 
 
@@ -237,18 +232,28 @@ def render(d: dict) -> str:
             L.append(f"| {r['video']} | not built yet | | | |")
         else:
             L.append(f"| {r['video']} {r['title']} | {r['n_points']} | {r['timestamps_valid']} | {r['chapters_touched']} | {r['supported']} |")
-    L += ["", "## Topic summaries (3 topics)", "", "| Topic | Points | Bullets dropped (no verified time) | Supported by transcript |",
-          "|---|---|---|---|"]
+    notes = json.loads(NOTES.read_text(encoding="utf-8")) if NOTES.exists() else {}
+    before = notes.get("topic_before", {})
+    L += ["", "## Topic summaries (3 topics)", "",
+          "Built only by restating cited moments: the verified per-video summary points inside each topic-map span, "
+          "plus the span's transcript excerpt. Each sentence cites one moment. Code drops a sentence whose citation "
+          "isn't one of the sources, or when fewer than half of its content words are found at the cited moment.", "",
+          "| Topic | Sentences kept | Dropped by code | Supported by transcript | Before (free-written) |",
+          "|---|---|---|---|---|"]
     for r in ts:
+        b = before.get(r["topic"], "")
         if r.get("pending"):
-            L.append(f"| {r['topic']} | pending: the summary model (gpt-oss-20b) was out of its daily quota | | |")
+            L.append(f"| {r['topic']} | pending: the summary model (gpt-oss-20b) was out of its daily quota | | | {b} |")
         elif r.get("not_covered"):
-            L.append(f"| {r['topic']} | not covered | | |")
+            L.append(f"| {r['topic']} | not covered | | | {b} |")
         else:
-            L.append(f"| {r['topic']} | {r['n_points']} | {r['dropped_uncited']} | {r['supported']} |")
-    tnote = (json.loads(NOTES.read_text(encoding="utf-8")).get("topic_summaries") if NOTES.exists() else None)
-    if tnote:
-        L += ["", tnote]
+            L.append(f"| {r['topic']} | {r['n_points']} | {r['dropped']} of {r['proposed']} | {r['supported']} | {b} |")
+    done = [r["supported"] for r in ts if r.get("supported") is not None]
+    if done and before:
+        mb = sum(before.values()) / len(before)
+        L += ["", f"Mean supported: {sum(done) / len(done):.2f} now, {mb:.2f} before."]
+    if notes.get("topic_summaries"):
+        L += ["", notes["topic_summaries"]]
     weakp = [(r[key], p) for rows, key in ((vs, "video"), (ts, "topic")) for r in rows
              for p in (r.get("verdicts") or []) if verdict(p.get("supported")) != "yes"]
     if weakp:
