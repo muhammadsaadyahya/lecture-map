@@ -109,23 +109,30 @@ export default function App() {
     }
   }
 
-  // once the answer says the course doesn't explain this, don't offer a lesson or a summary of unrelated clips
-  const covered = !(answer?.status === 'done' && answer.answer.not_covered)
+  // If the course doesn't explain the topic, the answer is the whole result: no map, moments, lesson or summary of
+  // unrelated clips. Real passing mentions are already in the answer with their times. When search itself was weak,
+  // wait for the answer before showing anything that could be unrelated.
+  const done = answer?.status === 'done' ? answer.answer : null
+  const unexplained = !!done && (done.not_covered || !!done.mentions_only)
+  const weakSearch = weak || !!map?.low_confidence
+  const covered = !unexplained
+  const showResults = covered && (!weakSearch || !!done || answer?.status === 'error')
   useEffect(() => {
     if (covered) return
     setLesson(null)
     setOverlay(null)
-    setTab((t) => (t === 'lesson' || t === 'summary' ? 'answer' : t))
+    setTab('answer')
   }, [covered])
-  const best = covered ? moments?.find((m) => m.embeddable) : undefined
-  const canLesson = covered && !scope && !!moments?.length && (map ? map.counts.main + map.counts.mention >= 2 : true)
+  const best = showResults ? moments?.find((m) => m.embeddable) : undefined
+  const canLesson = showResults && !scope && !!moments?.length && (map ? map.counts.main + map.counts.mention >= 2 : true)
   // before anything plays, the player offers the two ways in
   const idleCard = !now && searched ? (
     <div className="card card-idle">
       <p className="card-step">You asked</p>
       <p className="card-title">{asked}</p>
       <p className="card-why">
-        {!covered ? 'The course doesn\u2019t explain this. The closest moments are under Moments, in case they help.'
+        {unexplained ? (done?.mentions_only ? 'The course doesn\u2019t explain this. It\u2019s only mentioned in passing; the times are in the answer.' : 'The course doesn\u2019t explain this.')
+          : !showResults ? 'Checking whether the course covers this…'
           : moments?.length ? 'Click any time in the answer or on the map below, or start here.' : 'Nothing in the course matches this.'}
       </p>
       <div className="card-actions">
@@ -138,8 +145,8 @@ export default function App() {
   const tabs: { id: Tab; label: string; open: () => void; show: boolean; count?: number }[] = [
     { id: 'answer', label: 'Answer', open: () => setTab('answer'), show: true },
     { id: 'lesson', label: 'Lesson', open: openLesson, show: canLesson },
-    { id: 'summary', label: 'Summary', open: openSummary, show: covered && !scope },
-    { id: 'moments', label: 'Moments', open: () => setTab('moments'), show: true, count: moments?.length ?? 0 },
+    { id: 'summary', label: 'Summary', open: openSummary, show: showResults && !scope },
+    { id: 'moments', label: 'Moments', open: () => setTab('moments'), show: showResults, count: moments?.length ?? 0 },
   ]
 
   return (
@@ -201,7 +208,7 @@ export default function App() {
           {now && <VideoNotes video={now} onPlay={play} time={() => player.current?.time() ?? 0} />}
 
           <div className="below">
-            {searched && !scope && (map
+            {searched && !scope && showResults && (map
               ? <TopicMap map={map} topic={asked} onPlay={play} now={now} />
               : <p className="panel-note">Mapping where this comes up across the course…</p>)}
             {searched && scope && (
@@ -213,7 +220,7 @@ export default function App() {
 
         {searched && (
           <aside className="side" aria-label="Results">
-            <div className="tab-row" role="tablist" aria-label="Results">
+            <div className="tab-row" role="tablist" aria-label="Results" hidden={tabs.filter((t) => t.show).length < 2}>
               {tabs.filter((t) => t.show).map((t) => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} className="tab" onClick={t.open}>
                   {t.label}{t.count != null && <span className="tab-count">{t.count}</span>}
@@ -242,7 +249,7 @@ export default function App() {
               {tab === 'moments' && moments && (
                 <div className="results" aria-live="polite">
                   {!moments.length && <p className="panel-note">Nothing matches <q>{asked}</q>. Try other words, or search all videos.</p>}
-                  {weak && moments.length > 0 && <p className="note">These are weak matches. The playlist may not cover this topic.</p>}
+                  {weak && moments.length > 0 && <p className="note">These are weak matches. The course may only touch on this.</p>}
                   <ol className="moments">
                     {moments.map((m) => {
                       const v = videosById.get(m.video_id)

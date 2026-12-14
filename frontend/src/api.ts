@@ -66,6 +66,7 @@ export type Answer = {
   language: 'en' | 'ur'
   answer: string // contains [[n]] markers that index citations
   not_covered: boolean
+  mentions_only?: boolean // not explained, only named in passing: the answer lists those times
   citations: Citation[]
   stats: { cited: number; valid: number; dropped: number }
   model: string

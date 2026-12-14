@@ -36,7 +36,7 @@ export function AnswerNote({ state, onPlay }: Props) {
     return (
       <section className="answer is-empty" aria-live="polite">
         <p className="answer-text">{a.answer}</p>
-        <p className="panel-note">The closest moments are under Moments, in case they help.</p>
+        <p className="panel-note">Try asking about something the course teaches, such as retrievers or prompt templates.</p>
       </section>
     )
   }
