@@ -36,6 +36,7 @@ export type PlayerHandle = {
   play: (videoId: string, start: number, end?: number) => void
   time: () => number | null
   pause: () => void
+  current: () => { videoId: string; start: number; end?: number } | null   // the last thing asked to play
 }
 type Props = { idle?: boolean; overlay?: ReactNode; onState?: (state: 'playing' | 'paused' | 'ended') => void }
 
@@ -88,6 +89,9 @@ export const Player = forwardRef<PlayerHandle, Props>(function Player({ idle, ov
     },
     pause() {
       if (ready.current) player.current?.pauseVideo()
+    },
+    current() {
+      return pending.current
     },
   }), [])
 

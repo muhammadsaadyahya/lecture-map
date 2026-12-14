@@ -242,7 +242,7 @@ export default function App() {
                 )}
                 {lesson?.status === 'done' && lesson.data.clips.length > 0 && (
                   <LessonPanel lesson={lesson.data} player={player} endedTick={endedTick} setOverlay={setOverlay}
-                    onExit={() => { setLesson(null); setOverlay(null); setTab('answer') }} />
+                    onExit={() => { setLesson(null); setOverlay(null); setTab('answer') }} onNow={setNow} />
                 )}
                 {lesson?.status === 'loading' && <p className="panel-note">Picking 4 to 6 clips and putting them in order…</p>}
                 {lesson?.status === 'error' && <p className="panel-note is-error" role="alert">{lesson.message}</p>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { clock, type Lesson, type LessonClip } from './api'
+import { clock, type Lesson, type LessonClip, type Playable } from './api'
 import type { PlayerHandle } from './Player'
 
 type Props = {
@@ -8,6 +8,7 @@ type Props = {
   endedTick: number                      // App bumps this when the player reports "ended"
   setOverlay: (n: ReactNode | null) => void
   onExit: () => void
+  onNow: (p: Playable) => void          // tell the page which clip is on screen (caption, notes, no idle card)
 }
 
 const CARD_MS = 3500
@@ -25,13 +26,15 @@ function Card({ clip, of, children }: { clip: LessonClip; of: number; children?:
 }
 
 /** Plays the lesson's clips back to back: a title card, then the clip up to its end time, then the next. */
-export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit }: Props) {
+export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit, onNow }: Props) {
   const clips = lesson.clips
   const [idx, setIdx] = useState(-1)
   const [phase, setPhase] = useState<'ready' | 'card' | 'playing' | 'done'>('ready')
   const [within, setWithin] = useState(0)
   const timer = useRef<number | undefined>(undefined)
   const lastTick = useRef(endedTick)
+  const advanced = useRef(-1)          // the clip index we already moved on from: never advance twice
+  const startedAt = useRef(0)
 
   const total = clips.reduce((s, c) => s + (c.end - c.start), 0)
 
@@ -51,6 +54,9 @@ export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit }: P
     }
     setOverlay(null)
     setPhase('playing')
+    advanced.current = -1
+    startedAt.current = Date.now()
+    onNow({ video_id: c.video_id, video_no: c.video_no, title: c.title, start: c.start, youtube_url: c.youtube_url })
     player.current?.play(c.video_id, c.start, c.end)
   }
 
@@ -78,11 +84,19 @@ export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit }: P
 
   const next = () => (idx + 1 < clips.length ? showCard(idx + 1) : finish())
 
+  // the clip is over: move on once, whichever signal comes first
+  function clipEnded() {
+    const cur = player.current?.current()
+    if (phase !== 'playing' || advanced.current === idx || cur?.end !== clips[idx]?.end) return
+    advanced.current = idx
+    next()
+  }
+
   // the player reached a clip's end time
   useEffect(() => {
     if (endedTick === lastTick.current) return
     lastTick.current = endedTick
-    if (phase === 'playing') next()
+    clipEnded()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [endedTick])
 
@@ -92,7 +106,14 @@ export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit }: P
     const c = clips[idx]
     const t = window.setInterval(() => {
       const now = player.current?.time()
-      if (now != null) setWithin(Math.min(1, Math.max(0, (now - c.start) / (c.end - c.start))))
+      if (now == null) return
+      setWithin(Math.min(1, Math.max(0, (now - c.start) / (c.end - c.start))))
+      // YouTube usually just pauses at endSeconds instead of reporting "ended", so watch the time too.
+      // Only once this clip is really playing: right after a switch the player can still report the old time.
+      // and only while the player still shows this clip (the learner may have clicked another moment)
+      const cur = player.current?.current()
+      const inClip = cur?.videoId === c.video_id && cur.end === c.end && now >= c.start - 2 && Date.now() - startedAt.current > 2500
+      if (inClip && now >= c.end - 0.75) clipEnded()
     }, 500)
     return () => window.clearInterval(t)
   }, [phase, idx, clips, player])
