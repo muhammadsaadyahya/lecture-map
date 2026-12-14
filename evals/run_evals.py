@@ -422,6 +422,14 @@ def render_generation() -> list[str]:
             b = r["behaviour"]
             L.append(f"| {r['id']} {r['question']} | {r['type']} | {exp} | {'pass' if b['pass'] else 'FAIL'}: {b['reason']} | "
                      f"{'yes' if r.get('low_confidence') else 'no'} |")
+    L += ["", "**u6 fix (passing mentions).** A first attempt changed the main answer prompt to point to passing "
+          "mentions; it also turned u4 and p12 (covered) into mention-only replies and made h6 (not covered) cite a "
+          "'SQL databases' chain as a mention of a text-to-SQL agent. The shipped fix keeps the answer prompt "
+          "unchanged and adds a separate step that runs only after the model says NOT_COVERED: it proposes the "
+          "question's subject and the excerpts that name it, and code keeps a mention only if that excerpt literally "
+          "contains the subject phrase; the reply ('The playlist doesn't explain this, but it's mentioned at ...') is "
+          "written by code. Re-run on all 34 questions: u6 passes, the 5 not-covered questions are still refused, "
+          "and no covered question is refused."]
     ans = [r for r in rows if "faithfulness" in r and r["type"] not in ("not-in-playlist", "partial")]
     L += ["", f"### Judge metrics ({len(ans)} answered covered questions)", "",
           "| Group | n | Faithfulness | Answer relevancy | Correctness |", "|---|---|---|---|---|"]

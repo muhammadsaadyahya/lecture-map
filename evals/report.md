@@ -204,8 +204,8 @@ Split by check: faithfulness agrees on 6/7 answered questions in every version; 
 
 | Metric | Value |
 |---|---|
-| Timestamp validity (cited timestamps that resolve to a retrieved excerpt) | 100% (63/63) |
-| Citations on an expected moment (covered questions) | 86% (51/59) |
+| Timestamp validity (cited timestamps that resolve to a retrieved excerpt) | 100% (64/64) |
+| Citations on an expected moment (covered questions) | 87% (52/60) |
 | Not-covered rate (not-in-playlist questions answered 'not covered') | 100% (5/5) |
 | False refusals (covered questions answered 'not covered', partial excluded) | 0% (0/28) |
 
@@ -213,32 +213,40 @@ Split by check: faithfulness agrees on 6/7 answered questions in every version; 
 
 | Question | Type | Expected | Result | Low-confidence flag |
 |---|---|---|---|---|
-| u6 What is computer vision? | partial | point to the passing mentions | FAIL: refused outright instead of pointing to the passing mentions | yes |
+| u6 What is computer vision? | partial | point to the passing mentions | pass: The answer correctly states the playlist doesn't explain the concept and points to the specific mention, adhering to the required behavior without providing a textbook definition. (citations on a mention: 1) | yes |
 | u7 How do I deploy a LangChain app to AWS Lambda? | not-in-playlist | say not covered | pass: system answered 'not covered' | no |
 | p19 How do I trace and debug my chains with LangSmith? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
 | p20 How do I build a GraphRAG system with a knowledge graph in Neo4j? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
 | p21 How do I serve my chain as an API with FastAPI and stream the tokens? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
 | h6 How do I build a text-to-SQL agent that queries my Postgres database? | not-in-playlist | say not covered | pass: system answered 'not covered' | yes |
 
+**u6 fix (passing mentions).** A first attempt changed the main answer prompt to point to passing mentions; it also turned u4 and p12 (covered) into mention-only replies and made h6 (not covered) cite a 'SQL databases' chain as a mention of a text-to-SQL agent. The shipped fix keeps the answer prompt unchanged and adds a separate step that runs only after the model says NOT_COVERED: it proposes the question's subject and the excerpts that name it, and code keeps a mention only if that excerpt literally contains the subject phrase; the reply ('The playlist doesn't explain this, but it's mentioned at ...') is written by code. Re-run on all 34 questions: u6 passes, the 5 not-covered questions are still refused, and no covered question is refused.
+
 ### Judge metrics (28 answered covered questions)
 
 | Group | n | Faithfulness | Answer relevancy | Correctness |
 |---|---|---|---|---|
 | all | 28 | 0.94 | 0.71 | 0.68 |
-| golden | 23 | 0.95 | 0.72 | 0.69 |
-| held-out | 5 | 0.90 | 0.66 | 0.68 |
-| type: fact | 6 | 0.89 | 0.80 | 0.61 |
-| type: explanation | 10 | 0.91 | 0.68 | 0.75 |
-| type: tricky-wording | 3 | 1.00 | 0.84 | 0.66 |
-| type: multi-video | 9 | 0.98 | 0.64 | 0.67 |
-| language: English | 22 | 0.96 | 0.73 | 0.70 |
-| language: Roman Urdu | 6 | 0.86 | 0.63 | 0.61 |
+| golden | 23 | 0.95 | 0.72 | 0.67 |
+| held-out | 5 | 0.91 | 0.64 | 0.70 |
+| type: fact | 6 | 0.90 | 0.78 | 0.58 |
+| type: explanation | 10 | 0.92 | 0.68 | 0.75 |
+| type: tricky-wording | 3 | 1.00 | 0.84 | 0.65 |
+| type: multi-video | 9 | 0.98 | 0.65 | 0.66 |
+| language: English | 22 | 0.96 | 0.73 | 0.69 |
+| language: Roman Urdu | 6 | 0.86 | 0.64 | 0.62 |
 
 Fully faithful answers (every claim supported): 24/28.
 
 ### Weakest answers
 
-- **p12** "TypedDict aur Pydantic mein kya farq hai, kab kaunsa use karein?": faithfulness 0.14, relevancy 0.65, correctness 0.71. Cause: retrieval missed the 1:02:58 moment where the teacher says when to use which, so the answer filled the gap with general Pydantic knowledge (user review agrees: partly supported).
-- **h5** "What does the @tool decorator do?": faithfulness 0.50, relevancy 0.79, correctness 0.55. Cause: judge stricter than the user (who labelled it supported): it flags 'exposes the description', 'the LLM calls invoke' and 'automatically' as not stated in the excerpts.
-- **u4** "RAG vs fine-tuning, when should I use which?": faithfulness 0.78, relevancy 0.56, correctness 0.63. Cause: adds a recommendation no excerpt makes ('choose fine-tuning when you need to change behavior more fundamentally / modify internal weights'), confirmed by the user.
+- **p12** "TypedDict aur Pydantic mein kya farq hai, kab kaunsa use karein?": faithfulness 0.17, relevancy 0.65, correctness 0.74. Cause: retrieval missed the 1:02:58 moment where the teacher says when to use which, so the answer filled the gap with general Pydantic knowledge (user review agrees: partly supported).
+- **h5** "What does the @tool decorator do?": faithfulness 0.56, relevancy 0.71, correctness 0.58. Cause: judge stricter than the user (who labelled it supported): it flags 'exposes the description', 'the LLM calls invoke' and 'automatically' as not stated in the excerpts.
+- **u4** "RAG vs fine-tuning, when should I use which?": faithfulness 0.78, relevancy 0.59, correctness 0.65. Cause: adds a recommendation no excerpt makes ('choose fine-tuning when you need to change behavior more fundamentally / modify internal weights'), confirmed by the user.
 - **u5** "structured output aur output parser mein kya farq hai?": faithfulness 1.00, relevancy 0.41, correctness 0.47. Cause: faithful but answers the wrong question: compares output parsers with StructuredOutputParser instead of with_structured_output vs output parsers (user review); the focus check catches it.
+
+### Known retrieval issues (left as is, not tuned further)
+
+- **p12** (TypedDict vs Pydantic, Roman Urdu): retrieval misses the 1:02:58 moment where the teacher says when to use which, so the answer falls back on general Pydantic knowledge (faithfulness drops).
+- **u5** (structured output vs output parser, Roman Urdu): 'structured output' retrieves StructuredOutputParser material instead of with_structured_output, so the answer compares the wrong pair (relevancy drops).
+Both are Roman Urdu questions, the known weak spot. Fixing them means retrieval changes, which would need a new round of golden-set tuning and a fresh held-out set.

@@ -40,6 +40,17 @@ Measured on 24 hand-checked questions with known moments (`evals/golden.json`); 
 
 **Grouped retrieval lost** (best chunks per video via Qdrant's group-by): it returned only 2.7–4.4 results (about 3.3 on average) instead of 10, so recall@5 dropped to 0.68–0.77.
 
+## Answer quality
+
+Written answers were scored on the 28 covered questions (golden + held-out) with Ragas-style metrics in our own implementation: faithfulness, answer relevancy and correctness. The judge is `qwen/qwen3.8-27b`, a different model family from the answering model (`openai/gpt-oss-120b`), run at temperature 0 with every verdict cached. Full tables: [evals/report.md](evals/report.md).
+
+- **Faithfulness 0.94:** 24 of 28 answers are fully faithful (every claim backed by the excerpts the model saw).
+- **The judge was checked against hand labels:** it agreed on 8 of 10 answers labelled by hand.
+- **5 of 5 not-covered questions were refused** ("This isn't covered in this playlist"), and **no covered question was refused**.
+- **When a topic is only mentioned in passing,** the answer says so and links to those moments instead of explaining it.
+- **Every cited timestamp is checked in code:** 64 of 64 pointed into an excerpt the model was given.
+- **Roman Urdu is the weak spot:** faithfulness 0.86, relevancy 0.64 and correctness 0.62, against 0.94 / 0.71 / 0.68 overall.
+
 ## How it works
 
 - **Captions:** YouTube's Hindi auto-captions (Devanagari), fetched once with yt-dlp (captions only, never video). The audience reads English and Urdu, so the app never shows Devanagari: each line is romanized to Roman Urdu (rule-based, `romanize.py`) and translated to English.
