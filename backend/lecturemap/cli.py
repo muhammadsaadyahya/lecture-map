@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 
@@ -77,10 +78,18 @@ def cmd_summarize(a):
     sys.stdout.reconfigure(encoding="utf-8")
     for v in _pick(youtube.playlist_meta(), a.videos, a.all):
         t0 = time.time()
-        try:
-            s = build_video_summary(v["video_id"], force=a.force)
-        except GroqUnavailable as e:  # daily quota: stop; finished videos are saved, re-run later to resume
-            sys.exit(f"stopped at #{v['video_no']}: {e}")
+        for attempt in range(a.wait + 1):
+            try:
+                s = build_video_summary(v["video_id"], force=a.force)
+                break
+            except GroqUnavailable as e:  # daily token quota (rolling): finished videos and calls are saved
+                m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?", str(e))
+                if attempt == a.wait or not m:
+                    sys.exit(f"stopped at #{v['video_no']}: {e}")
+                h, mi, sec = (float(x) if x else 0.0 for x in m.groups())
+                wait = h * 3600 + mi * 60 + sec + 20
+                print(f"#{v['video_no']:>2} quota: waiting {wait / 60:.1f} min", flush=True)
+                time.sleep(wait)
         st = s["stats"]
         print(f"#{v['video_no']:>2} {len(s['points'])} points, {st['map_kept']}/{st['map_proposed']} part points kept, "
               f"reduce {st['reduce']['kept']}/{st['reduce']['proposed']}  ({time.time()-t0:.0f}s)  {v['title'][:50]}")
@@ -117,6 +126,7 @@ def main():
     s.add_argument("--videos", type=int, nargs="*")
     s.add_argument("--all", action="store_true")
     s.add_argument("--force", action="store_true", help="rebuild even if a summary of this version exists")
+    s.add_argument("--wait", type=int, default=0, help="on a daily-quota stop, wait and retry up to N times")
     s.set_defaults(fn=cmd_summarize)
     s = sub.add_parser("search")
     s.add_argument("query")

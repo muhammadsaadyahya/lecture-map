@@ -148,12 +148,24 @@ def _call(system: str, user: str, purpose: str, max_tokens: int = 2000, effort: 
     from .groq_client import chat
     return json.loads(chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
                            model=SUMMARY_MODEL, json_mode=True, max_tokens=max_tokens,
-                           reasoning_effort=effort, purpose=purpose))
+                           # only reasoning models (gpt-oss) take reasoning_effort; Llama rejects it
+                           reasoning_effort=effort if "gpt-oss" in SUMMARY_MODEL else None, purpose=purpose))
 
 
 def summarise_chunks(chunks: list[dict], title: str, purpose: str) -> tuple[list[dict], dict]:
     lo, hi = _point_range(chunks[-1]["end"] - chunks[0]["start"])
-    data = _call(MAP_SYSTEM.format(lo=lo, hi=hi), f"VIDEO: {title}\n\nTRANSCRIPT:\n{_transcript(chunks)}", purpose)
+    user = f"VIDEO: {title}\n\nTRANSCRIPT:\n{_transcript(chunks)}"
+    try:
+        data = _call(MAP_SYSTEM.format(lo=lo, hi=hi), user, purpose)
+    except (RuntimeError, json.JSONDecodeError) as e:  # empty / invalid JSON: once more with more room
+        if "json_validate_failed" not in str(e) and not isinstance(e, json.JSONDecodeError):
+            raise
+        try:
+            data = _call(MAP_SYSTEM.format(lo=lo, hi=hi), user, purpose, max_tokens=5000)
+        except (RuntimeError, json.JSONDecodeError) as e2:
+            if "json_validate_failed" not in str(e2) and not isinstance(e2, json.JSONDecodeError):
+                raise
+            return [], {"proposed": 0, "kept": 0, "dropped": ["map call failed: invalid JSON twice"]}
     kept, dropped, seen = [], [], set()
     for p in data.get("points") or []:
         v, note = verify_point(p, chunks)
@@ -201,8 +213,18 @@ def build_video_summary(video_id: str, force: bool = False) -> dict:
         listing = "\n".join(f"P{i} [{p['clock']}] {p['text']}" for i, p in enumerate(all_pts, 1))
         n = len(all_pts)
         lo, hi = (min(n, 4), min(n, 6)) if v["duration"] < 1500 else (min(n, 6), min(n, 8))
-        data = _call(REDUCE_SYSTEM.format(lo=lo, hi=hi, n=n), f"VIDEO: {v['title']}\n\nPOINTS:\n{listing}",
-                     "summary-reduce", effort="medium", max_tokens=4000)
+        prompt = (REDUCE_SYSTEM.format(lo=lo, hi=hi, n=n), f"VIDEO: {v['title']}\n\nPOINTS:\n{listing}")
+        data = {}
+        # gpt-oss can spend the whole budget reasoning and return empty JSON (HTTP 400 json_validate_failed):
+        # retry with more room and less reasoning; if that fails too, fall back to the part points below
+        for effort, budget in (("medium", 4000), ("low", 8000)):
+            try:
+                data = _call(*prompt, "summary-reduce", effort=effort, max_tokens=budget)
+                break
+            except (RuntimeError, json.JSONDecodeError) as e:
+                if "json_validate_failed" not in str(e) and not isinstance(e, json.JSONDecodeError):
+                    raise
+                rstats["dropped"].append(f"reduce call failed ({effort}): invalid JSON")
         overview = _clean(data.get("overview"))
         chunk_text = {c["start"]: c["full"] for c in _chunks(video_id)}
         starts = sorted(chunk_text)
@@ -259,13 +281,21 @@ def range_summary(video_id: str, start: float, end: float) -> dict:
     return {**base, "source": "video summary", "model": s["model"], "points": pts}
 
 
-def _span_excerpt(c: dict) -> str:
+def _span_excerpt(c: dict) -> tuple[str, float, float]:
+    """Up to TOPIC_EXCERPT_WORDS of transcript from the span's strongest chunk on, and the time range those words
+    actually cover. Sources carry this range (not the whole span), so a citation lands where its content is."""
     cs = [x for x in _chunks(c["video_id"]) if c["start"] - 1 <= x["start"] <= c["end"]]
     if not cs:
-        return c["excerpt"]
+        return c["excerpt"], c["peak_start"], min(c["end"], c["peak_start"] + 60)
     i = min(range(len(cs)), key=lambda i: abs(cs[i]["start"] - c["peak_start"]))
-    words = " ".join(x["text"] for x in cs[i:i + 3]).split()
-    return " ".join(words[:TOPIC_EXCERPT_WORDS]) + (" …" if len(words) > TOPIC_EXCERPT_WORDS else "")
+    words, end = [], cs[i]["end"]
+    for x in cs[i:i + 3]:
+        if len(words) >= TOPIC_EXCERPT_WORDS:
+            break
+        words += x["text"].split()
+        end = x["end"]
+    text = " ".join(words[:TOPIC_EXCERPT_WORDS]) + (" …" if len(words) > TOPIC_EXCERPT_WORDS else "")
+    return text, cs[i]["start"], end
 
 
 def topic_summary(topic: str) -> dict:
@@ -276,9 +306,12 @@ def topic_summary(topic: str) -> dict:
     refuse = {**base, "summary": NOT_COVERED_TEXT[lang], "not_covered": True, "citations": []}
     if not cands:
         return refuse
-    sources = [{"label": c["label"], "start": c["start"], "end": c["end"], "video_id": c["video_id"],
-                "chunk_index": c["id"], "video_no": c["video_no"], "title": c["title"], "chapter": c["chapter"],
-                "text": _span_excerpt(c)} for c in cands]
+    sources = []
+    for c in cands:
+        text, start, end = _span_excerpt(c)
+        sources.append({"label": c["label"], "start": start, "end": end, "video_id": c["video_id"],
+                        "chunk_index": c["id"], "video_no": c["video_no"], "title": c["title"],
+                        "chapter": c["chapter"], "text": text})
     listing = "\n\n".join(f"[{s['label']} @ {clock(s['start'])}-{clock(s['end'])}] ({s['chapter']})\n{s['text']}"
                           for s in sources)
     from .groq_client import chat

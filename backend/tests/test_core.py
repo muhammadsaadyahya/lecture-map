@@ -165,3 +165,13 @@ def test_summary_point_verification():
     assert verify_point({"t": "0:30", "point": "Kubernetes scales pods automatically."}, chunks)[0] is None  # words not there
     assert verify_point("just a string", chunks)[0] is None
     assert supported("documents go to the model", chunks[1]["full"])
+
+
+def test_topic_source_range_is_the_excerpt_not_the_span(monkeypatch):
+    from lecturemap import summaries
+    chunks = tuple({"start": float(t), "end": float(t + 60), "text": " ".join(["w"] * 100)} for t in range(0, 600, 50))
+    monkeypatch.setattr(summaries, "_chunks", lambda vid: chunks)
+    span = {"video_id": "x", "start": 0.0, "end": 600.0, "peak_start": 300.0, "excerpt": ""}
+    text, start, end = summaries._span_excerpt(span)
+    assert start == 300.0 and end == 410.0  # 140 words = the peak chunk + part of the next, not the whole 0-600 span
+    assert len(text.replace(" …", "").split()) == summaries.TOPIC_EXCERPT_WORDS

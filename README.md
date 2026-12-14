@@ -1,10 +1,19 @@
 # LectureMap
 
 Find where a topic is explained across a whole YouTube playlist, and play it from that second.
-Built on CampusX's Hindi playlist [Generative AI using LangChain](https://www.youtube.com/playlist?list=PLKnIA16_RmvaTbihpo4MtzVm4XOQa0ER0)
-(21 videos, about 22 hours). All lecture content belongs to CampusX. The app shows short excerpts only and links every moment back to YouTube.
 
-Status: phases 1–6 built: search, written answers with code-verified timestamps, a topic map, "turn this into a lesson", and summaries (per video, per topic, per time range). Retrieval and answer quality are measured in [evals/report.md](evals/report.md); feature evals for lessons and summaries come next.
+Built on the Hindi/Urdu playlist [Generative AI using LangChain](https://www.youtube.com/playlist?list=PLKnIA16_RmvaTbihpo4MtzVm4XOQa0ER0) by [CampusX](https://www.youtube.com/@campusx-official) (21 videos, about 22 hours), for English and Urdu readers.
+
+- **Ask** in English or Roman Urdu. You get the moments where it's taught, and a short answer written only from those moments, with every timestamp checked in code.
+- **Topic map:** one lane per video showing where a topic is explained and where it's only mentioned. Click any mark to play from there.
+- **Turn it into a lesson:** 4–6 clips from across the course, ordered from basics to advanced, played back to back with title cards.
+- **Summaries** per video, per topic, or for the next 10 minutes of what you're watching. Every point links to its moment.
+
+## Credits and content
+
+All lectures, teaching and video belong to **CampusX** ([YouTube channel](https://www.youtube.com/@campusx-official)). LectureMap is an independent study tool and is not affiliated with CampusX. It streams the videos through YouTube's official embedded player, shows only short excerpts (about one minute of transcript at a time), and links every moment back to YouTube. Full transcripts are never displayed or exported.
+
+**What's in this repo:** code, evaluation sets (questions, timestamps, reference answers) and evaluation results. **What isn't:** captions, transcripts, chunks, summaries, the search index and the LLM cache. All of that lives under `data/`, which is git-ignored and rebuilt locally by the ingest CLI. API keys go in `.env` (also git-ignored; see `.env.example`).
 
 ## Run it
 
@@ -27,22 +36,26 @@ cd ..
 cd frontend && npm install && npm run dev                    # http://localhost:5173
 ```
 
-## Retrieval results
+## Results
 
-Measured on 24 hand-checked questions with known moments (`evals/golden.json`); a result counts if it's in the right video and overlaps the expected moment or starts within 30 s of it. Full tables: [evals/report.md](evals/report.md).
+Full tables, per-question results and the reasoning behind each choice: [evals/report.md](evals/report.md).
+
+### Retrieval (Phase 3)
+
+Measured on 24 hand-checked questions with known moments (`evals/golden.json`). A result counts if it's in the right video and overlaps the expected moment or starts within 30 s of it.
 
 | | Hit@3 | Recall@5 | Precision@5 | MRR | Multi-video Recall@5 | Multi-video MRR |
 |---|---|---|---|---|---|---|
 | Before (e5-small, hybrid) | 0.83 | 0.82 | 0.62 | 0.76 | 0.57 | 0.66 |
 | After (MiniLM, routed BM25, MMR, CamelCase) | 0.96 | 0.92 | 0.57 | 0.86 | 0.77 | 0.73 |
 
-**Held-out check.** On 6 questions written before tuning and never used to tune (5 with moments), the same setup scored hit@3 0.80, recall@5 0.70 and MRR 0.70, against 0.96 / 0.92 / 0.86 on the golden set. That gap is partial overfitting: the choices were made on a small set of 24 questions, so the golden-set numbers are optimistic. One held-out question (a CamelCase class name written in Roman Urdu) failed completely; the CamelCase fix added afterwards targets it but has not been scored on the held-out set.
+- **Held-out check.** 6 questions were written before tuning and never used to tune (5 of them have expected moments). The same setup scored hit@3 0.80, recall@5 0.70 and MRR 0.70 on them, against 0.96 / 0.92 / 0.86 on the golden set. That gap is partial overfitting: the choices were made on a small set of 24 questions, so the golden-set numbers are optimistic. One held-out question failed completely: a CamelCase class name written in Roman Urdu. The CamelCase fix added afterwards targets it, but has not been scored on the held-out set.
+- **Grouped retrieval lost.** Qdrant's group-by (best chunks per video) returned only 2.7–4.4 results instead of 10, so recall@5 dropped to 0.68–0.77.
+- **MMR's gain is within noise** on a set this small. It was kept because it stops one video filling the list.
 
-**Grouped retrieval lost** (best chunks per video via Qdrant's group-by): it returned only 2.7–4.4 results (about 3.3 on average) instead of 10, so recall@5 dropped to 0.68–0.77.
+### Answer quality (Phase 7)
 
-## Answer quality
-
-Written answers were scored on the 28 covered questions (golden + held-out) with Ragas-style metrics in our own implementation: faithfulness, answer relevancy and correctness. The judge is `qwen/qwen3.8-27b`, a different model family from the answering model (`openai/gpt-oss-120b`), run at temperature 0 with every verdict cached. Full tables: [evals/report.md](evals/report.md).
+Written answers to the 28 covered questions (golden + held-out) were scored with Ragas-style metrics in our own implementation: faithfulness, answer relevancy and correctness. The judge is `qwen/qwen3.8-27b`, a different model family from the answering model (`openai/gpt-oss-120b`). It runs at temperature 0, and every verdict is cached.
 
 - **Faithfulness 0.94:** 24 of 28 answers are fully faithful (every claim backed by the excerpts the model saw).
 - **The judge was checked against hand labels:** it agreed on 8 of 10 answers labelled by hand.
@@ -50,6 +63,23 @@ Written answers were scored on the 28 covered questions (golden + held-out) with
 - **When a topic is only mentioned in passing,** the answer says so and links to those moments instead of explaining it.
 - **Every cited timestamp is checked in code:** 64 of 64 pointed into an excerpt the model was given.
 - **Roman Urdu is the weak spot:** faithfulness 0.86, relevancy 0.64 and correctness 0.62, against 0.94 / 0.71 / 0.68 overall.
+- **Known retrieval misses** (left as is, listed in the report): p12, where the moment that answers it isn't retrieved, and u5, which gets a faithful answer to a neighbouring question.
+
+### Lessons and summaries (Phase 7)
+
+Same judge (Qwen), which is a different model family from the lesson builder (gpt-oss-120b) and the summariser (gpt-oss-20b). Scores count yes = 1, partly = 0.5 and no = 0. Details: [evals/features.md](evals/features.md).
+
+- **Lesson builder, 10 topics:**
+  - Every lesson has 4–6 clips, with no overlapping clips.
+  - Clips judged on topic: 0.91.
+  - Order judged basics to advanced in 7 of 10 lessons, with the other 3 "partly". That's a known issue, noted per lesson.
+  - The code verifier replaced 11 of the 44 clip times the model proposed with a safe window inside the right span.
+- **Per-video summaries, 5 videos:**
+  - 0.80 of points supported by the transcript at their timestamp (26 of 37 fully, 7 partly).
+  - All timestamps are valid.
+- **Topic summaries, 3 topics:** 0.55 supported. This is the weakest feature and a known issue:
+  - Fixed: citations could land minutes away from their content.
+  - Remaining: the model still adds generalisations the excerpts don't make.
 
 ## How it works
 

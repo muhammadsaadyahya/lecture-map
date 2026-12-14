@@ -179,6 +179,8 @@ Answers: openai/gpt-oss-120b on Groq (reasoning effort low), 6 retrieved excerpt
 
 **Judge change.** The plan was Gemini as judge. Its free tier allows 20 requests per model per day and a full run needs about 110, so the judge moved to Qwen on Groq (separate quota, 1000 requests a day). Gemini stays selectable (JUDGE_PROVIDER=gemini).
 
+**Models on this Groq account.** `llama-3.3-70b-versatile` isn't available on this account (HTTP 404, model_not_found); the only general chat models are openai/gpt-oss-20b, openai/gpt-oss-120b and qwen/qwen3.8-27b. Each has a rolling 24-hour token quota, which is the real limit on long runs. Per-video summaries use gpt-oss-20b; when it hit its quota with 3 videos left (19-21), those were left to finish on the same model the next day rather than moved to gpt-oss-120b, which serves the app's answers. `reasoning_effort` is sent only to gpt-oss models, so the summary model can be swapped for one that doesn't take it.
+
 **Metrics: Ragas-style, own implementation** (no Ragas install). Faithfulness = share of the answer's atomic claims supported by the retrieved excerpts. Answer relevancy = mean cosine (local MiniLM) between the question and 3 questions the judge writes from the answer, multiplied by a focus check (1 / 0.5 / 0 for answers the question / a related one / not at all); the focus check is our addition, because similarity alone scored an answer to the wrong comparison (u5) at 0.82. Correctness = 0.75 x F1 of answer vs reference statements (TP / FP / FN) + 0.25 x cosine(answer, reference).
 
 ### Judge validation (10 answers labelled by the user)
