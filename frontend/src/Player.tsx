@@ -7,6 +7,7 @@ type YTPlayer = {
   playVideo: () => void
   pauseVideo: () => void
   getCurrentTime: () => number
+  unloadModule?: (name: string) => void
   destroy: () => void
 }
 declare global {
@@ -43,6 +44,7 @@ export const Player = forwardRef<PlayerHandle, Props>(function Player({ idle, ov
   const player = useRef<YTPlayer | null>(null)
   const pending = useRef<{ videoId: string; start: number; end?: number } | null>(null)
   const ready = useRef(false)
+  const captionsOff = useRef(false)
   const stateCb = useRef(onState)
   stateCb.current = onState
 
@@ -53,7 +55,8 @@ export const Player = forwardRef<PlayerHandle, Props>(function Player({ idle, ov
       player.current = new window.YT.Player(host.current, {
         width: '100%',
         height: '100%',
-        playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+        // captions default to Hindi in Devanagari, which this audience can't read: keep them off (CC still works)
+        playerVars: { rel: 0, modestbranding: 1, playsinline: 1, hl: 'en', cc_load_policy: 0, cc_lang_pref: 'en' },
         events: {
           onReady: () => {
             ready.current = true
@@ -62,7 +65,10 @@ export const Player = forwardRef<PlayerHandle, Props>(function Player({ idle, ov
           },
           onStateChange: (e: { data: number }) => {
             const S = window.YT!.PlayerState
-            if (e.data === S.PLAYING) stateCb.current?.('playing')
+            if (e.data === S.PLAYING) {
+              if (!captionsOff.current) { player.current?.unloadModule?.('captions'); captionsOff.current = true }
+              stateCb.current?.('playing')
+            }
             else if (e.data === S.PAUSED) stateCb.current?.('paused')
             else if (e.data === S.ENDED) stateCb.current?.('ended')
           },

@@ -49,14 +49,14 @@ export function VideoNotes({ video, onPlay, time }: { video: Playable; onPlay: (
     <section className="notes" aria-label="What this video covers">
       {sum?.status === 'done' && (
         <details className="notes-video">
-          <summary>What this video covers ({sum.data.points.length} points)</summary>
+          <summary>What this video covers <span className="tab-count">{sum.data.points.length}</span></summary>
           <p className="notes-overview">{sum.data.overview}</p>
           <Points points={sum.data.points} video={video} onPlay={onPlay} />
         </details>
       )}
       {sum?.status === 'error' && <p className="notes-note">No summary for this video yet.</p>}
 
-      <button type="button" className="notes-range" onClick={summariseHere} disabled={range?.status === 'loading'}>
+      <button type="button" className="link notes-range" onClick={summariseHere} disabled={range?.status === 'loading'}>
         {range?.status === 'loading' ? 'Summarising…' : 'Summarise 10 minutes from here'}
       </button>
       {range?.status === 'error' && <p className="notes-note" role="alert">{range.message}</p>}
@@ -72,20 +72,20 @@ export function VideoNotes({ video, onPlay, time }: { video: Playable; onPlay: (
   )
 }
 
-type TopicProps = { state: Load<TopicSummary>; onPlay: (p: Playable) => void; onExit: () => void }
+type TopicProps = { state: Load<TopicSummary>; onPlay: (p: Playable) => void }
 
 /** In place of the topic map: what the whole course says about the topic, every point cited and checked. */
-export function TopicSummaryPanel({ state, onPlay, onExit }: TopicProps) {
+export function TopicSummaryPanel({ state, onPlay }: TopicProps) {
   if (!state) return null
   return (
     <section className="tsum" aria-live="polite">
-      {state.status === 'loading' && <p className="tmap-sum">Reading the strongest moments on this topic…</p>}
-      {state.status === 'error' && <p className="tmap-sum" role="alert">{state.message}</p>}
+      {state.status === 'loading' && <p className="panel-note">Reading the strongest moments on this topic…</p>}
+      {state.status === 'error' && <p className="panel-note is-error" role="alert">{state.message}</p>}
       {state.status === 'done' && (
         <>
-          <h2 className="tmap-head">What the course says about {state.data.topic}</h2>
+          <p className="panel-note">What the whole course says about this, from basics to advanced. Every point links to the moment it comes from.</p>
           {state.data.not_covered ? (
-            <p className="tmap-sum">{state.data.summary}</p>
+            <p className="answer-text">{state.data.summary}</p>
           ) : (
             <ul className="answer-text tsum-points">
               {state.data.summary.split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => (
@@ -94,11 +94,10 @@ export function TopicSummaryPanel({ state, onPlay, onExit }: TopicProps) {
             </ul>
           )}
           {state.data.low_confidence && !state.data.not_covered && (
-            <p className="results-note">These come from weak matches, so the course may not really cover this.</p>
+            <p className="note">These come from weak matches, so the course may not really cover this.</p>
           )}
         </>
       )}
-      <button type="button" className="lesson-exit" onClick={onExit}>Back to the map</button>
     </section>
   )
 }

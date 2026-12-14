@@ -104,6 +104,7 @@ export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit }: P
 
   return (
     <section className="lesson" aria-label={`Lesson: ${lesson.title}`}>
+      <p className="panel-kicker">Lesson</p>
       <h2 className="lesson-head">{lesson.title}</h2>
       <p className="lesson-sum">
         {clips.length} clips, {Math.round(total / 60)} minutes, from basics to more advanced.
@@ -122,14 +123,14 @@ export function LessonPanel({ lesson, player, endedTick, setOverlay, onExit }: P
 
       <div className="lesson-controls">
         {phase === 'ready' ? (
-          <button className="find" onClick={() => showCard(0)} disabled={!clips.length}>Start the lesson</button>
+          <button className="btn btn-primary" onClick={() => showCard(0)} disabled={!clips.length}>Start the lesson</button>
         ) : (
           <>
-            <button className="play" onClick={() => showCard(Math.max(0, idx - 1))} disabled={idx <= 0}>Previous clip</button>
-            <button className="play" onClick={next} disabled={phase === 'done'}>{idx + 1 < clips.length ? 'Next clip' : 'Finish'}</button>
+            <button className="btn" onClick={() => showCard(Math.max(0, idx - 1))} disabled={idx <= 0}>Previous clip</button>
+            <button className="btn" onClick={next} disabled={phase === 'done'}>{idx + 1 < clips.length ? 'Next clip' : 'Finish'}</button>
           </>
         )}
-        <button className="lesson-exit" onClick={onExit}>Close the lesson</button>
+        <button className="link" onClick={onExit}>Close the lesson</button>
       </div>
 
       <ol className="lesson-clips">

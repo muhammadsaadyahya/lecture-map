@@ -26,17 +26,17 @@ export function withCitations(line: string, cites: Map<number, Citation>, onPlay
 
 export function AnswerNote({ state, onPlay }: Props) {
   if (state.status === 'loading') {
-    return <section className="answer is-loading" aria-live="polite"><p className="answer-label">Writing an answer from the lectures…</p></section>
+    return <section className="answer is-loading" aria-live="polite"><p className="panel-note">Writing an answer from the lectures…</p></section>
   }
   if (state.status === 'error') {
-    return <section className="answer is-error" role="alert"><p className="answer-label">{state.message}</p></section>
+    return <section className="answer is-error" role="alert"><p className="panel-note is-error">{state.message}</p></section>
   }
   const a = state.answer
   if (a.not_covered) {
     return (
       <section className="answer is-empty" aria-live="polite">
         <p className="answer-text">{a.answer}</p>
-        <p className="answer-label">The closest moments are below, in case they help.</p>
+        <p className="panel-note">The closest moments are under Moments, in case they help.</p>
       </section>
     )
   }
@@ -45,7 +45,7 @@ export function AnswerNote({ state, onPlay }: Props) {
   const bullets = lines.length > 1 && lines.every((l) => /^[-*•]\s/.test(l))
   return (
     <section className="answer" aria-live="polite">
-      <p className="answer-label">Answer, using only what the lectures say. Click a time to watch it.</p>
+      <p className="panel-note">Written only from what the lectures say. Click a time to watch it.</p>
       {bullets ? (
         <ul className="answer-text">
           {lines.map((l, i) => <li key={i}>{withCitations(l.replace(/^[-*•]\s/, ''), cites, onPlay)}</li>)}
