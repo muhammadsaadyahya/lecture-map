@@ -59,6 +59,8 @@ Measured on 24 hand-checked questions with known moments (`evals/golden.json`). 
 | Before (e5-small, hybrid) | 0.83 | 0.82 | 0.62 | 0.76 | 0.57 | 0.66 |
 | After (MiniLM, routed BM25, MMR, CamelCase) | 0.96 | 0.92 | 0.57 | 0.86 | 0.77 | 0.73 |
 
+Precision@5 fell slightly (0.62 → 0.57), mostly from the switch to MiniLM: it finds more of the expected moments (recall@5 0.82 → 0.91) but also ranks some nearby, less relevant chunks in the top 5. MMR then trades near-duplicate results for coverage across videos. Most questions have only 1–2 correct moments, which caps precision@5 well below 1.
+
 - **Held-out check.** 6 questions were written before tuning and never used to tune (5 of them have expected moments). The same setup scored hit@3 0.80, recall@5 0.70 and MRR 0.70 on them, against 0.96 / 0.92 / 0.86 on the golden set. That gap is partial overfitting: the choices were made on a small set of 24 questions, so the golden-set numbers are optimistic. One held-out question failed completely: a CamelCase class name written in Roman Urdu. The CamelCase fix added afterwards targets it, but has not been scored on the held-out set.
 - **Grouped retrieval lost.** Qdrant's group-by (best chunks per video) returned only 2.7–4.4 results instead of 10, so recall@5 dropped to 0.68–0.77.
 - **MMR's gain is within noise** on a set this small. It was kept because it stops one video filling the list.
