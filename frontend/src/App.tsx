@@ -10,21 +10,9 @@ import { TopicSummaryPanel, VideoNotes } from './Summary'
 const EXAMPLES = ['What does a retriever do?', 'vector store aur vector database mein farq', 'How does RAG work?']
 
 type Load<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T } | null
-type Tab = 'answer' | 'summary' | 'moments'
-
-function useNarrow(query = '(max-width: 960px)') {
-  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches)
-  useEffect(() => {
-    const mq = window.matchMedia(query)
-    const on = () => setNarrow(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [query])
-  return narrow
-}
+type Tab = 'answer' | 'lesson' | 'summary' | 'moments'
 
 export default function App() {
-  const narrow = useNarrow()
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<string>('')
@@ -57,6 +45,8 @@ export default function App() {
 
   const videosById = new Map(catalog?.videos.map((v) => [v.video_id, v]))
   const indexed = catalog?.videos.filter((v) => v.indexed) ?? []
+  const searched = moments !== null
+  const theatre = searched || now !== null
 
   async function run(q: string) {
     const text = q.trim()
@@ -93,183 +83,190 @@ export default function App() {
     }
   }
 
-  function makeLesson() {
-    const topic = asked
+  function openLesson() {
+    setTab('lesson')
+    if (lesson && lesson.status !== 'error') return
     setLesson({ status: 'loading' })
-    buildLesson(topic)
+    buildLesson(asked)
       .then((l) => setLesson({ status: 'done', data: l }))
       .catch((e) => setLesson({ status: 'error', message: (e as Error).message }))
-    if (narrow) setTimeout(() => document.getElementById('lesson')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
   function openSummary() {
     setTab('summary')
     if (topicSum && topicSum.status !== 'error') return
-    const topic = asked
     setTopicSum({ status: 'loading' })
-    summariseTopic(topic)
+    summariseTopic(asked)
       .then((d) => setTopicSum({ status: 'done', data: d }))
       .catch((e) => setTopicSum({ status: 'error', message: (e as Error).message }))
-    setTimeout(() => document.getElementById('tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
   function play(m: Playable) {
     setNow(m)
     player.current?.play(m.video_id, Math.max(0, m.start - 1))
-    if (narrow) document.getElementById('player')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (window.matchMedia('(max-width: 960px)').matches) {
+      setTimeout(() => document.getElementById('stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
+    }
   }
 
-  const lessonPanel = lesson ? (
-    <div id="lesson">
-      {lesson.status === 'done' ? (
-        <LessonPanel lesson={lesson.data} player={player} endedTick={endedTick} setOverlay={setOverlay}
-          onExit={() => { setLesson(null); setOverlay(null) }} />
-      ) : (
-        <section className="lesson" aria-live="polite">
-          <p className="panel-kicker">Lesson</p>
-          <p className="lesson-sum">{lesson.status === 'loading' ? 'Picking clips and putting them in order…' : lesson.message}</p>
-          {lesson.status === 'error' && <button className="link" onClick={() => setLesson(null)}>Close</button>}
-        </section>
-      )}
+  const best = moments?.find((m) => m.embeddable)
+  const canLesson = !scope && !!moments?.length && (map ? map.counts.main + map.counts.mention >= 2 : true)
+  // before anything plays, the player offers the two ways in
+  const idleCard = !now && searched ? (
+    <div className="card card-idle">
+      <p className="card-step">You asked</p>
+      <p className="card-title">{asked}</p>
+      <p className="card-why">
+        {moments?.length ? 'Click any time in the answer or on the map below, or start here.' : 'Nothing in the course matches this.'}
+      </p>
+      <div className="card-actions">
+        {best && <button className="btn btn-primary" onClick={() => play(best)}>Play the best moment</button>}
+        {canLesson && <button className="btn btn-ghost" onClick={openLesson}>Watch it as a lesson</button>}
+      </div>
     </div>
   ) : null
 
-  const searched = moments !== null
+  const tabs: { id: Tab; label: string; open: () => void; show: boolean; count?: number }[] = [
+    { id: 'answer', label: 'Answer', open: () => setTab('answer'), show: true },
+    { id: 'lesson', label: 'Lesson', open: openLesson, show: canLesson },
+    { id: 'summary', label: 'Summary', open: openSummary, show: !scope },
+    { id: 'moments', label: 'Moments', open: () => setTab('moments'), show: true, count: moments?.length ?? 0 },
+  ]
 
   return (
-    <div className="page">
-      <header className="masthead">
-        <p className="wordmark">LectureMap</p>
+    <div className={`app${theatre ? ' is-theatre' : ' is-home'}`}>
+      <header className="top">
+        <a className="wordmark" href="./" onClick={(e) => { e.preventDefault(); window.location.href = window.location.pathname }}>LectureMap</a>
+        <form className="ask" onSubmit={(e) => { e.preventDefault(); run(query) }} role="search">
+          {!theatre && <label htmlFor="q" className="ask-label">Find where anything is taught in the course, and watch it from that second. Ask in English or Roman Urdu.</label>}
+          <div className="ask-bar">
+            <input id="q" className="ask-line" value={query} onChange={(e) => setQuery(e.target.value)}
+              placeholder="Ask a question or name a topic" autoComplete="off" />
+            <select className="scope" value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Search in">
+              <option value="">All {indexed.length || 21} videos</option>
+              {indexed.map((v) => (
+                <option key={v.video_id} value={v.video_id}>{videoLabel(v)}: {shortTitle(v.title)}</option>
+              ))}
+            </select>
+            <button className="btn btn-primary ask-go" type="submit" disabled={busy || query.trim().length < 2}>
+              {busy ? 'Searching…' : 'Ask'}
+            </button>
+          </div>
+          {!theatre && (
+            <p className="examples">
+              <span>Try</span>
+              {EXAMPLES.map((ex) => (
+                <button key={ex} type="button" className="example" onClick={() => run(ex)}>{ex}</button>
+              ))}
+            </p>
+          )}
+        </form>
         {catalog && (
           <p className="credit">
             Lectures by <a href={catalog.channel.url} target="_blank" rel="noreferrer">{catalog.channel.name}</a>,
-            from <a href={catalog.playlist_url} target="_blank" rel="noreferrer">Generative AI using LangChain</a>.
+            from <a href={catalog.playlist_url} target="_blank" rel="noreferrer">Generative AI using LangChain</a>
           </p>
         )}
       </header>
 
-      <form className="ask" onSubmit={(e) => { e.preventDefault(); run(query) }}>
-        <label htmlFor="q" className="ask-label">Where is this explained?</label>
-        <div className="ask-bar">
-          <input id="q" className="ask-line" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ask in English or Roman Urdu" autoComplete="off" />
-          <button className="btn btn-primary ask-go" type="submit" disabled={busy || query.trim().length < 2}>
-            {busy ? 'Searching…' : 'Ask'}
-          </button>
-        </div>
-        <div className="ask-row">
-          <select className="scope" value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Search in">
-            <option value="">All {indexed.length || 21} videos</option>
-            {indexed.map((v) => (
-              <option key={v.video_id} value={v.video_id}>{videoLabel(v)}: {shortTitle(v.title)}</option>
-            ))}
-          </select>
-          {!searched && (
-            <p className="examples">
-              Try{' '}
-              {EXAMPLES.map((ex, i) => (
-                <span key={ex}>
-                  <button type="button" className="example" onClick={() => run(ex)}>{ex}</button>
-                  {i < EXAMPLES.length - 1 ? ', ' : ''}
-                </span>
-              ))}
-            </p>
-          )}
-        </div>
-      </form>
-
       {error && <p className="error" role="alert">{error}</p>}
 
-      <main className={`layout${now || lesson ? ' has-stage' : ''}`}>
-        <section className="work" aria-label="Results">
-          {!searched && catalog && <Atlas videos={catalog.videos} onPlay={play} now={now} />}
-          {searched && !scope && (map
-            ? <TopicMap map={map} topic={asked} onPlay={play} now={now} onLesson={makeLesson} onSummary={openSummary}
-                lessonBusy={lesson?.status === 'loading'} />
-            : <p className="hero-sum">Mapping where this comes up across the course…</p>)}
-          {searched && scope && (
-            <header className="hero-head">
-              <h2 className="hero-title">{asked}</h2>
-              <p className="hero-sum">In {videoLabel(videosById.get(scope) ?? { video_no: 0 })}: {shortTitle(videosById.get(scope)?.title ?? '')}</p>
-            </header>
-          )}
+      {!theatre && catalog && (
+        <main className="home">
+          <Atlas videos={catalog.videos} onPlay={play} now={now} />
+        </main>
+      )}
 
-          {narrow && lessonPanel}
-
-          {searched && (
-            <div className="tabs" id="tabs">
-              <div className="tab-row" role="tablist" aria-label="Results">
-                <button role="tab" aria-selected={tab === 'answer'} className="tab" onClick={() => setTab('answer')}>Answer</button>
-                {!scope && <button role="tab" aria-selected={tab === 'summary'} className="tab" onClick={openSummary}>Topic summary</button>}
-                <button role="tab" aria-selected={tab === 'moments'} className="tab" onClick={() => setTab('moments')}>
-                  Moments <span className="tab-count">{moments?.length ?? 0}</span>
-                </button>
-              </div>
-
-              <div role="tabpanel" className="tab-panel">
-                {tab === 'answer' && answer && <AnswerNote state={answer} onPlay={play} />}
-                {tab === 'summary' && <TopicSummaryPanel state={topicSum} onPlay={play} />}
-                {tab === 'moments' && moments && (
-                  <div className="results" aria-live="polite">
-                    {!moments.length && <p className="hero-sum">Nothing matches <q>{asked}</q>. Try other words, or search all videos.</p>}
-                    {weak && moments.length > 0 && <p className="note">These are weak matches. The playlist may not cover this topic.</p>}
-                    <ol className="moments">
-                      {moments.map((m) => {
-                        const v = videosById.get(m.video_id)
-                        const dur = v?.duration || m.end
-                        const active = now?.video_id === m.video_id && now.start === m.start
-                        return (
-                          <li key={`${m.video_id}-${m.start}`} className={`moment${active ? ' is-playing' : ''}`}>
-                            <div className="moment-top">
-                              <p className="moment-title">
-                                <span className="vno">{videoLabel(m)}</span>
-                                <span className="vtitle">{shortTitle(m.title)}</span>
-                              </p>
-                              {m.embeddable ? (
-                                <button className="btn btn-small" onClick={() => play(m)}>{active ? 'Playing' : `Play ${clock(m.start)}`}</button>
-                              ) : (
-                                <a className="btn btn-small" href={m.youtube_url} target="_blank" rel="noreferrer">YouTube {clock(m.start)}</a>
-                              )}
-                            </div>
-                            <div className="rail" title={`Where this sits in the ${clock(dur)} video`}>
-                              {v?.chapters.slice(1).map((c) => (
-                                <span key={c.start} className="tick" style={{ left: `${(c.start / dur) * 100}%` }} />
-                              ))}
-                              <span className="stroke" style={{ left: `${(m.start / dur) * 100}%`, width: `max(6px, ${((m.end - m.start) / dur) * 100}%)` }} />
-                            </div>
-                            <p className="where">
-                              <span className="range">{clock(m.start)}–{clock(m.end)}</span>
-                              {m.chapter && <span>in “{m.chapter}”</span>}
-                            </p>
-                            <details className="snip">
-                              <summary>Read the excerpt</summary>
-                              {m.snippet.text_en && <p lang="en" className="snip-main">{m.snippet.text_en}</p>}
-                              <p lang="ur-Latn" className="snip-said">{m.snippet.text_en ? 'As said: ' : ''}“{m.snippet.text_roman}”</p>
-                            </details>
-                          </li>
-                        )
-                      })}
-                    </ol>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-
-        <aside id="player" className="stage" aria-label="Video player">
-          <div className="stage-sticky">
-            <Player ref={player} idle={!now} overlay={overlay} onState={(st) => { if (st === 'ended') setEndedTick((t) => t + 1) }} />
+      <main className={`theatre${searched ? '' : ' is-solo'}`} hidden={!theatre}>
+        <section className="stage-col" aria-label="Video">
+          <div id="stage" className="stage">
+            <Player ref={player} idle={!now} overlay={overlay ?? idleCard}
+              onState={(st) => { if (st === 'ended') setEndedTick((t) => t + 1) }} />
             {now && (
               <div className="stage-caption">
                 <p className="stage-title"><span className="vno">{videoLabel(now)}</span> {shortTitle(now.title)}</p>
-                <p className="stage-meta">From {clock(now.start)}. <a href={now.youtube_url} target="_blank" rel="noreferrer">Watch on YouTube</a></p>
+                <p className="stage-meta">From {clock(now.start)}. <a href={now.youtube_url} target="_blank" rel="noreferrer">Open on YouTube</a></p>
               </div>
             )}
           </div>
-          {!narrow && lessonPanel}
-          {now && !lesson && <VideoNotes video={now} onPlay={play} time={() => player.current?.time() ?? 0} />}
-        </aside>
+          {now && <VideoNotes video={now} onPlay={play} time={() => player.current?.time() ?? 0} />}
+
+          <div className="below">
+            {searched && !scope && (map
+              ? <TopicMap map={map} topic={asked} onPlay={play} now={now} />
+              : <p className="panel-note">Mapping where this comes up across the course…</p>)}
+            {searched && scope && (
+              <p className="panel-note">Searching only {videoLabel(videosById.get(scope) ?? { video_no: 0 })}: {shortTitle(videosById.get(scope)?.title ?? '')}</p>
+            )}
+            {!searched && catalog && <Atlas videos={catalog.videos} onPlay={play} now={now} />}
+          </div>
+        </section>
+
+        {searched && (
+          <aside className="side" aria-label="Results">
+            <div className="tab-row" role="tablist" aria-label="Results">
+              {tabs.filter((t) => t.show).map((t) => (
+                <button key={t.id} role="tab" aria-selected={tab === t.id} className="tab" onClick={t.open}>
+                  {t.label}{t.count != null && <span className="tab-count">{t.count}</span>}
+                </button>
+              ))}
+            </div>
+
+            <div className="tab-panel" role="tabpanel">
+              {tab === 'answer' && answer && <AnswerNote state={answer} onPlay={play} />}
+
+              {/* the lesson stays mounted while other tabs are open, so playback keeps going */}
+              <div hidden={tab !== 'lesson'}>
+                {lesson?.status === 'done' && (
+                  <LessonPanel lesson={lesson.data} player={player} endedTick={endedTick} setOverlay={setOverlay}
+                    onExit={() => { setLesson(null); setOverlay(null); setTab('answer') }} />
+                )}
+                {lesson?.status === 'loading' && <p className="panel-note">Picking 4 to 6 clips and putting them in order…</p>}
+                {lesson?.status === 'error' && <p className="panel-note is-error" role="alert">{lesson.message}</p>}
+              </div>
+
+              {tab === 'summary' && <TopicSummaryPanel state={topicSum} onPlay={play} />}
+
+              {tab === 'moments' && moments && (
+                <div className="results" aria-live="polite">
+                  {!moments.length && <p className="panel-note">Nothing matches <q>{asked}</q>. Try other words, or search all videos.</p>}
+                  {weak && moments.length > 0 && <p className="note">These are weak matches. The playlist may not cover this topic.</p>}
+                  <ol className="moments">
+                    {moments.map((m) => {
+                      const v = videosById.get(m.video_id)
+                      const dur = v?.duration || m.end
+                      const active = now?.video_id === m.video_id && now.start === m.start
+                      return (
+                        <li key={`${m.video_id}-${m.start}`} className={`moment${active ? ' is-playing' : ''}`}>
+                          <div className="moment-top">
+                            <p className="moment-title">
+                              <span className="vno">{videoLabel(m)}</span>
+                              <span className="vtitle">{shortTitle(m.title)}</span>
+                            </p>
+                            {m.embeddable ? (
+                              <button className="cite" onClick={() => play(m)}>{active ? 'Playing' : `Play ${clock(m.start)}`}</button>
+                            ) : (
+                              <a className="cite" href={m.youtube_url} target="_blank" rel="noreferrer">YouTube {clock(m.start)}</a>
+                            )}
+                          </div>
+                          <div className="rail" title={`Where this sits in the ${clock(dur)} video`}>
+                            <span className="stroke" style={{ left: `${(m.start / dur) * 100}%`, width: `max(6px, ${((m.end - m.start) / dur) * 100}%)` }} />
+                          </div>
+                          <p className="where">{clock(m.start)}–{clock(m.end)}{m.chapter && <> in “{m.chapter}”</>}</p>
+                          <details className="snip">
+                            <summary>Read the excerpt</summary>
+                            {m.snippet.text_en && <p lang="en" className="snip-main">{m.snippet.text_en}</p>}
+                            <p lang="ur-Latn" className="snip-said">{m.snippet.text_en ? 'As said: ' : ''}“{m.snippet.text_roman}”</p>
+                          </details>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
       </main>
 
       <footer className="foot">

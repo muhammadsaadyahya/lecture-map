@@ -1,4 +1,4 @@
-"""Phase 7 feature evals: the lesson builder (10 topics) and summaries (5 videos + 3 topics).
+"""Phase 7 feature evals: the lesson builder (10 topics) and summaries (all 21 videos + 3 topics).
 
 Lessons and topic summaries are fetched from the running API (it holds the local Qdrant lock);
 per-video summaries are read from data/summaries/ (built offline by `cli summarize`).
@@ -41,7 +41,7 @@ NOTES = EVALS / "feature_notes.json"   # hand-written notes on known issues, sho
 
 LESSON_TOPICS = ["retrievers", "text splitters", "output parsers", "how RAG works", "vector stores",
                  "prompt templates", "runnables", "tool calling", "structured output", "chat history"]
-SUMMARY_VIDEOS = [4, 8, 10, 15, 17]          # CampusX numbering: Video 2, 6, 8, 13, 15
+SUMMARY_VIDEOS = list(range(1, 22))  # all 21 (playlist order: Intro 1, Intro 2, Video 1 ... Video 18, Bonus)
 TOPIC_SUMMARIES = ["retrievers", "output parsers", "tool calling"]
 WINDOW_WORDS = 160
 SCORE = {"yes": 1.0, "partly": 0.5, "no": 0.0}
@@ -225,7 +225,7 @@ def render(d: dict) -> str:
               "basics to advanced:", ""]
         L += [f"- **{r['topic']}:** {notes.get(r['topic']) or r['judge'].get('order_reason', '')}" for r in off_order]
         L.append("")
-    L += ["## Per-video summaries (5 videos)", "",
+    L += [f"## Per-video summaries ({len(vs)} videos)", "",
           "| Video | Points | Timestamps valid | Chapters touched | Supported by transcript |", "|---|---|---|---|---|"]
     for r in vs:
         if r.get("missing"):
@@ -233,6 +233,11 @@ def render(d: dict) -> str:
         else:
             L.append(f"| {r['video']} {r['title']} | {r['n_points']} | {r['timestamps_valid']} | {r['chapters_touched']} | {r['supported']} |")
     notes = json.loads(NOTES.read_text(encoding="utf-8")) if NOTES.exists() else {}
+    done_v = [r["supported"] for r in vs if r.get("supported") is not None]
+    if done_v:
+        L += ["", f"Mean supported: {sum(done_v) / len(done_v):.2f} over {len(done_v)} videos."]
+    if notes.get("video_summaries"):
+        L += ["", notes["video_summaries"]]
     before = notes.get("topic_before", {})
     L += ["", "## Topic summaries (3 topics)", "",
           "Built only by restating cited moments: the verified per-video summary points inside each topic-map span, "

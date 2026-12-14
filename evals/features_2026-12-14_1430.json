@@ -1,5 +1,5 @@
 {
- "run": "2026-12-14 14:23",
+ "run": "2026-12-14 14:30",
  "judge_model": "qwen/qwen3.8-27b",
  "prompt_version": 1,
  "lessons": [
@@ -862,6 +862,150 @@
  ],
  "video_summaries": [
   {
+   "video": "Intro 1",
+   "title": "GenAI Roadmap for Beginners",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "6/12",
+   "supported": 0.688,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines generative AI with these exact terms."
+    },
+    {
+     "n": 2,
+     "supported": "partly",
+     "reason": "Transcript mentions solving the problem and reducing cost, but does not explicitly state 'shrinking to just a few agents'."
+    },
+    {
+     "n": 3,
+     "supported": "no",
+     "reason": "Transcript discusses content creation (blogs, video), not education or personal tutoring."
+    },
+    {
+     "n": 4,
+     "supported": "partly",
+     "reason": "Transcript discusses internet solving real-world problems vs crypto, but does not explicitly mention generative AI or personalized education in this specific segment."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript identifies foundation models as the center, trained on massive internet data."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript lists LLMs as foundation models capable of text generation, sentiment analysis, etc."
+    },
+    {
+     "n": 7,
+     "supported": "partly",
+     "reason": "Transcript says 'BIRD' (likely a transcription error for BERT), but the point repeats this error; however, the core instruction to know architectures is supported. Wait, 'BIRD' is not a standard transformer. The transcript says 'BIRD'. The point says 'BIRD'. It is supported by the transcript text provided, even if the transcript is wrong. Let's look closer. 'You should know the architecture of BIRD'. Yes, it is in the transcript."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript states software developers can easily build AI applications on top of LLMs."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 23,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Intro 2",
+   "title": "Generative AI using LangChain",
+   "n_points": 5,
+   "timestamps_valid": "5/5",
+   "chapters_touched": "4/6",
+   "supported": 0.6,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines LangChain as an open-source framework for LLM apps like chatbots, agents, and RAG."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript mentions simplifying development via chains and wrappers for databases, remote sources, and deployed services."
+    },
+    {
+     "n": 3,
+     "supported": "partly",
+     "reason": "Transcript mentions prompt engineering, RAG (transcribed as R&D), agents, and LLM Ops, but 'holistic view' is an interpretation not explicitly stated."
+    },
+    {
+     "n": 4,
+     "supported": "no",
+     "reason": "Transcript at 11:56 discusses version currency (LangChain 0.3) and up-to-date info, not conceptual clarity or behind-the-scenes workings."
+    },
+    {
+     "n": 5,
+     "supported": "partly",
+     "reason": "Transcript confirms 17 videos and 2 per week, but does not mention covering '80% of the most useful features'."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 9,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 1",
+   "title": "Introduction to LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "3/7",
+   "supported": 0.875,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines LangChain as an open-source framework for LLM apps."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript describes storing PDF and searching for relevant pages upon query."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript states the brain uses NLU to understand query and generates context-aware text."
+    },
+    {
+     "n": 4,
+     "supported": "partly",
+     "reason": "Transcript explains semantic search by meaning but does not mention embedding vectors in this segment."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript states LLMs replace the need to build the brain, providing NLU and generation."
+    },
+    {
+     "n": 6,
+     "supported": "partly",
+     "reason": "Transcript mentions document storage and implies other components but does not list all five specific components here."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript says LangChain handles interaction, removes boilerplate, and works behind the scenes."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript cites conversational chatbots as a use case to handle customer queries like a call center."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 24,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
    "video": "Video 2",
    "title": "LangChain Components",
    "n_points": 7,
@@ -907,6 +1051,160 @@
    ],
    "map_dropped": 0,
    "map_kept": 28,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 3",
+   "title": "LangChain Models",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "5/9",
+   "supported": 0.938,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly states the model component is an interface for interacting with various language and embedding models."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript describes language models taking text input and returning text output."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript explains embedding models take text input and return a series of numbers (vectors) representing the text."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript defines chat models as language models suitable for conversation tasks, replacing LLMs for new projects."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript mentions chat models support conversation history (memory) and role assignment (e.g., knowledgeable doctor)."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript defines temperature as a creativity parameter controlling randomness, affecting deterministic vs creative outputs."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript states open source models can be downloaded, modified, fine-tuned, and deployed without restrictions, unlike closed-source APIs."
+    },
+    {
+     "n": 8,
+     "supported": "partly",
+     "reason": "Transcript describes generating embeddings for documents and questions to find related documents, but does not explicitly mention 'cosine similarity' or 'selecting the highest score' in this specific segment."
+    }
+   ],
+   "map_dropped": 4,
+   "map_kept": 55,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 4",
+   "title": "Prompts in LangChain",
+   "n_points": 7,
+   "timestamps_valid": "7/7",
+   "chapters_touched": "5/9",
+   "supported": 0.429,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "partly",
+     "reason": "Transcript confirms 0 is deterministic but cuts off before confirming high values (e.g., 1.5) are creative."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript explicitly states prompts are sensitive, small changes alter output, and prompt engineering is a job profile."
+    },
+    {
+     "n": 3,
+     "supported": "no",
+     "reason": "Transcript discusses static prompts and their risks but does not mention dynamic prompts, templates, or dropdowns."
+    },
+    {
+     "n": 4,
+     "supported": "no",
+     "reason": "Transcript questions why not use f-strings and implies they work, but does not claim templates provide automatic validation to prevent errors."
+    },
+    {
+     "n": 5,
+     "supported": "partly",
+     "reason": "Transcript introduces chains and reusability but does not explicitly state combining template and model to invoke once instead of twice."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript lists reusability and tight integration with LangChain as benefits over f-strings."
+    },
+    {
+     "n": 7,
+     "supported": "no",
+     "reason": "Transcript mentions LangChain has classes for messages but does not list the specific types (System, Human, AI)."
+    }
+   ],
+   "map_dropped": 1,
+   "map_kept": 42,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 5",
+   "title": "Structured Output in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "6/12",
+   "supported": 1.0,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines unstructured output as text with no structure."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript describes JSON output with dictionaries containing specific keys (time, activity)."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript states structured output makes it easier to pass programmatically and integrate with other systems."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript gives the example of extracting resume data to store in a database."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript mentions 'withStructuredOutput' function to specify data format for LLMs."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript lists typed dictionary, Pydantic, and JSON Schema as ways to specify formats."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript describes creating a schema class and calling model.with_structured_output."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript defines Pydantic as a data validation and parsing library for Python."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 45,
    "model": "openai/gpt-oss-20b"
   },
   {
@@ -958,6 +1256,59 @@
    "model": "openai/gpt-oss-20b"
   },
   {
+   "video": "Video 7",
+   "title": "Chains in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "3/6",
+   "supported": 0.75,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript describes small steps in LLM apps and implies chaining them."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript explicitly mentions linear, parallel, and conditional chains."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript lists the three steps: prompt, LLM, display response."
+    },
+    {
+     "n": 4,
+     "supported": "partly",
+     "reason": "Pipe operator is confirmed, but 'LCL' acronym is cut off/not fully stated in snippet."
+    },
+    {
+     "n": 5,
+     "supported": "no",
+     "reason": "Transcript discusses output and simplicity, not get_graph().print_ascii()."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript describes generating a report then summarizing it with the same LLM."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript shows importing RunnableParallel to build parallel chains."
+    },
+    {
+     "n": 8,
+     "supported": "partly",
+     "reason": "Mentions conditional chains and an app, but 'sentiment' is not in the snippet."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 32,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
    "video": "Video 8",
    "title": "What are Runnables in LangChain",
    "n_points": 7,
@@ -1003,6 +1354,213 @@
    ],
    "map_dropped": 0,
    "map_kept": 39,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 9",
+   "title": "Langchain Runnables - Part 2",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "6/9",
+   "supported": 0.812,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "partly",
+     "reason": "Transcript defines primitives as connectors for task-specific runnables but does not explicitly list sequential, parallel, or conditional modes in this segment."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript explicitly lists all five primitives and states they help create complex workflows."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript confirms RunnableSequence connects two or more runnables sequentially to form a chain."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript describes creating a chain with PromptTemplate, ChatOpenAI, and StringOutputParser using RunnableSequence."
+    },
+    {
+     "n": 5,
+     "supported": "partly",
+     "reason": "Transcript describes parallel execution with same input but does not explicitly mention the output being a dictionary in this segment."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript details creating a joke generator sequence and a parallel chain containing a pass-through and an explanation sequence."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript compares RunnableBranch to if-else and gives the email routing example (complaint, refund, query)."
+    },
+    {
+     "n": 8,
+     "supported": "partly",
+     "reason": "Transcript introduces LCEL and notes RunnableSequence is ubiquitous, but does not explicitly describe the 'pipe syntax' or 'replacing explicit instantiation' in this snippet."
+    }
+   ],
+   "map_dropped": 1,
+   "map_kept": 28,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 10",
+   "title": "Document Loaders in LangChain",
+   "n_points": 7,
+   "timestamps_valid": "7/7",
+   "chapters_touched": "6/15",
+   "supported": 0.929,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly states RAG combines information retrieval with language generation using an external knowledge base."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript lists document loaders, text splitters, vector databases, and retrievers as the main components."
+    },
+    {
+     "n": 3,
+     "supported": "partly",
+     "reason": "Transcript confirms loading from any source but does not explicitly mention a 'common interface'."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript describes TextLoader for text files, logs, code snippets, and transcripts."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript explains PyPDFLoader creates a separate document object for each page."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript describes DirectoryLoader for loading multiple documents from a single directory/folder."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript states WebBaseLoader uses Requests and BeautifulSoup to extract text from web pages."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 32,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 11",
+   "title": "Text Splitters in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "4/6",
+   "supported": 0.75,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines text splitting as breaking large texts/PDFs into smaller chunks for processing."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript states LLMs have context length limits and splitting helps handle large texts within these limits."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript lists embedding, semantic search, and summarization as tasks where splitting gives better results."
+    },
+    {
+     "n": 4,
+     "supported": "no",
+     "reason": "Transcript discusses search quality and summarization drift, not memory usage or parallelization."
+    },
+    {
+     "n": 5,
+     "supported": "partly",
+     "reason": "Transcript mentions the parameter exists but does not explain its function (preserving context) in this segment."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript explains recursive character splitting uses hierarchical structure (paragraphs, sentences, words) to split text."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript presents an example where a single paragraph contains unrelated topics, causing structure-based splitting to fail."
+    },
+    {
+     "n": 8,
+     "supported": "partly",
+     "reason": "Transcript identifies the problem (topic shift) and implies the need for semantic splitting, but does not explicitly describe the mechanism (using embeddings to detect shifts) in this segment."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 34,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 12",
+   "title": "Vector Stores in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "3/6",
+   "supported": 0.625,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly uses the movie catalog/IMDb example to explain why vector stores are needed."
+    },
+    {
+     "n": 2,
+     "supported": "no",
+     "reason": "Transcript at 2:39 discusses data sources and system architecture (DB, backend, frontend), not the recommender system or specific movie examples like Iron Man/Spiderman."
+    },
+    {
+     "n": 3,
+     "supported": "partly",
+     "reason": "Transcript introduces keyword matching as a simple solution but does not explicitly state the flaw (that similar keywords don't imply true similarity) in this segment."
+    },
+    {
+     "n": 4,
+     "supported": "no",
+     "reason": "Transcript at 10:10 discusses the challenge of comparing text plots and the need for a similarity score, but does not define embeddings or explain the neural network mechanism."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript explains finding the closest similar movie by comparing vectors/angular distance, which corresponds to ranking by similarity."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript states that Vector Stores help solve the challenges of storage, retrieval, and efficient search (avoiding heavy computation)."
+    },
+    {
+     "n": 7,
+     "supported": "partly",
+     "reason": "Transcript mentions indexing as a feature and compares it to RDBMS, but does not explicitly detail 'clusters or centroids' or the specific reduction from millions to thousands in this segment."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript confirms LangChain has wrappers for many vector stores and implies standardization/interchangeability by stating the 'main idea' of how they are developed."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 31,
    "model": "openai/gpt-oss-20b"
   },
   {
@@ -1059,6 +1617,59 @@
    "model": "openai/gpt-oss-20b"
   },
   {
+   "video": "Video 14",
+   "title": "Retrieval Augmented Generation",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "0/0",
+   "supported": 0.688,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript confirms theory in this video and building system in next."
+    },
+    {
+     "n": 2,
+     "supported": "partly",
+     "reason": "Transcript mentions four components but does not list them or map to specific functions."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript lists private data, recent data, and hallucination as limitations."
+    },
+    {
+     "n": 4,
+     "supported": "no",
+     "reason": "Transcript discusses hallucination but does not state fine-tuning solves these issues."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript defines in-context learning as solving tasks via prompt examples."
+    },
+    {
+     "n": 6,
+     "supported": "partly",
+     "reason": "Transcript mentions RAG as enhanced in-context learning but does not list the four specific steps."
+    },
+    {
+     "n": 7,
+     "supported": "partly",
+     "reason": "Transcript mentions generating embeddings for chunks but does not explicitly define them as dense vectors for semantic search."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript explicitly states the goal is to discuss how RAG solves the three problems."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 33,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
    "video": "Video 15",
    "title": "YouTube Chatbot using LangChain",
    "n_points": 8,
@@ -1109,6 +1720,218 @@
    ],
    "map_dropped": 0,
    "map_kept": 27,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 16",
+   "title": "Tools in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "3/7",
+   "supported": 0.875,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly uses the 'hands and legs' analogy and defines tools as mechanisms connecting functions to LLMs."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript lists web search, Wikipedia, and command line tools as built-in examples."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript quotes the definition: 'LLM powered system that can autonomously think, decide and take actions using external tools and APIs to achieve a goal.'"
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript states agents have two capabilities: reasoning/decision making and taking action/performing tasks."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript describes built-in tools as 'prebuilt production ready', requiring 'minimal and no setup', and says to 'Simply import them and use them'."
+    },
+    {
+     "n": 6,
+     "supported": "partly",
+     "reason": "Transcript only mentions DuckDuckGo Search; other specific tools (Wikipedia Summarizer, Python REPL, etc.) are not in this snippet."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript lists calling your own API and interacting with existing applications/databases as reasons to create custom tools."
+    },
+    {
+     "n": 8,
+     "supported": "partly",
+     "reason": "Transcript mentions importing the tool decorator but does not detail the steps of defining functions, docstrings, or type hints in this snippet."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 22,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 17",
+   "title": "Tool Calling in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "4/7",
+   "supported": 0.812,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines tool binding as registering tools so LLM knows availability, function, and input format."
+    },
+    {
+     "n": 2,
+     "supported": "no",
+     "reason": "Transcript only introduces the intent to create a tool; it does not mention decorators, specific parameters, or output types."
+    },
+    {
+     "n": 3,
+     "supported": "yes",
+     "reason": "Transcript defines tool calling as LLM deciding to use a tool and generating structured output with name and arguments."
+    },
+    {
+     "n": 4,
+     "supported": "partly",
+     "reason": "Transcript shows LLM suggesting tool/args, but does not explicitly state that LangChain/programmer handles execution in this segment."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript defines tool message as a special message type that can be sent back to the LLM."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript describes the plan to build a real-time currency conversion tool using an API to get dynamic rates."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript introduces injected tool arguments to prevent LLM from filling specific arguments, allowing developer injection."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript shows the LLM outputting the final conversion result based on the injected rate."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 36,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Video 18",
+   "title": "Building end-to-end AI Agent in LangChain",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "4/12",
+   "supported": 0.875,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "yes",
+     "reason": "Transcript explicitly defines AI agent with high-level goals, planning, execution, tools, and context."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript states agent combines LLM (reasoning) and tools (actions), distinguishing it from LLM alone."
+    },
+    {
+     "n": 3,
+     "supported": "partly",
+     "reason": "Transcript mentions using a single tool for internet search but does not explicitly name 'DuckDuckGo Search'."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript lists LLM, tools, and prompt template (from Harrison Chase/hub) as requirements for React Agent."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript defines React as Reasoning + Acting and describes interleaving internal reasoning with external actions."
+    },
+    {
+     "n": 6,
+     "supported": "yes",
+     "reason": "Transcript explicitly mentions the Thought-Action-Observation loop in React."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript states the thought trace is visible to the user, making reasoning transparent."
+    },
+    {
+     "n": 8,
+     "supported": "partly",
+     "reason": "Transcript mentions WeatherStack API and custom tool, but does not explicitly mention the '@Tool' decorator syntax."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 40,
+   "model": "openai/gpt-oss-20b"
+  },
+  {
+   "video": "Bonus",
+   "title": "Ollama Masterclass 2026: Run Powerful Local LLMs with Ollama (3-Hour Full Course)",
+   "n_points": 8,
+   "timestamps_valid": "8/8",
+   "chapters_touched": "8/28",
+   "supported": 0.75,
+   "verdicts": [
+    {
+     "n": 1,
+     "supported": "no",
+     "reason": "Transcript discusses video scope and open source landscape, not specific interaction methods like CLI/REST/LangChain."
+    },
+    {
+     "n": 2,
+     "supported": "yes",
+     "reason": "Transcript explicitly states Ollama helps download, run, and manage open source models on local PC."
+    },
+    {
+     "n": 3,
+     "supported": "partly",
+     "reason": "Transcript confirms local use and no payment, but does not mention 'one-click' installation."
+    },
+    {
+     "n": 4,
+     "supported": "yes",
+     "reason": "Transcript mentions using simple commands like 'ollama pull' to download and remove models."
+    },
+    {
+     "n": 5,
+     "supported": "yes",
+     "reason": "Transcript explains using 'ollama run <model_name>' to run the model locally."
+    },
+    {
+     "n": 6,
+     "supported": "partly",
+     "reason": "Transcript covers installing/importing the library but cuts off before detailing the 'generate' method or passing prompts."
+    },
+    {
+     "n": 7,
+     "supported": "yes",
+     "reason": "Transcript defines tool calling as allowing LLMs to use external tools for tasks they cannot do natively."
+    },
+    {
+     "n": 8,
+     "supported": "yes",
+     "reason": "Transcript describes creating a new customized model using an existing LLM and an instruction file."
+    }
+   ],
+   "map_dropped": 0,
+   "map_kept": 91,
    "model": "openai/gpt-oss-20b"
   }
  ],

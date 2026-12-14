@@ -9,6 +9,16 @@ Built on the Hindi/Urdu playlist [Generative AI using LangChain](https://www.you
 - **Turn it into a lesson:** 4–6 clips from across the course, ordered from basics to advanced, played back to back with title cards.
 - **Summaries** per video, per topic, or for the next 10 minutes of what you're watching. Every point links to its moment.
 
+![Searching "retrievers": the player, a cited answer beside it, and the map of where it's taught below](docs/screenshots/answer_and_map.png)
+
+| A 4-clip lesson, played back to back | Topic summary, every point cited |
+|---|---|
+| ![A lesson on retrievers with title cards over the player](docs/screenshots/lesson.png) | ![Topic summary of retrievers, each sentence linked to its moment](docs/screenshots/topic_summary.png) |
+
+| Home: the course, chapter by chapter | On a phone | On a phone: a lesson |
+|---|---|---|
+| ![The home page with the search and every video's chapters](docs/screenshots/home.png) | ![The home page on mobile](docs/screenshots/mobile_home.png) | ![A lesson on mobile](docs/screenshots/mobile_lesson.png) |
+
 ## Credits and content
 
 All lectures, teaching and video belong to **CampusX** ([YouTube channel](https://www.youtube.com/@campusx-official)). LectureMap is an independent study tool and is not affiliated with CampusX. It streams the videos through YouTube's official embedded player, shows only short excerpts (about one minute of transcript at a time), and links every moment back to YouTube. Full transcripts are never displayed or exported.
@@ -74,9 +84,10 @@ Same judge (Qwen), which is a different model family from the lesson builder (gp
   - Clips judged on topic: 0.91.
   - Order judged basics to advanced in 7 of 10 lessons, with the other 3 "partly". That's a known issue, noted per lesson.
   - The code verifier replaced 11 of the 44 clip times the model proposed with a safe window inside the right span.
-- **Per-video summaries, 5 videos:**
-  - 0.80 of points supported by the transcript at their timestamp (26 of 37 fully, 7 partly).
+- **Per-video summaries, all 21 videos:**
+  - 0.78 of points supported by the transcript at their timestamp (107 of 160 fully, 37 partly, 16 not).
   - All timestamps are valid.
+  - 14 of 21 videos score 0.75 or more; the weakest is Video 4 (Prompts, 0.43), where several points describe what the lecturer builds a few minutes later than the cited time.
 - **Topic summaries, 3 topics:** 0.89 supported (0.92 / 0.75 / 1.00), up from 0.55 when the model wrote them freely.
   - Each sentence now restates one cited moment (a verified video-summary point or a transcript excerpt).
   - Code drops any sentence whose citation isn't a real source, or whose words aren't found at that moment.

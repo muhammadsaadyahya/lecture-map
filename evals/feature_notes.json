@@ -9,5 +9,6 @@
   "retrievers": 0.4,
   "output parsers": 0.583,
   "tool calling": 0.667
- }
+ },
+ "video_summaries": "All 21 video summaries are scored. Mean 0.78; the first 5 (the original test set) scored 0.80. Weakest: Video 4 (0.43), Intro 2 (0.60), Video 12 (0.63) and Video 8 (0.64). The judge sees 160 words from the cited time, so a point whose content comes a little later is marked partly or no; in Video 4 three points are simply not said at their time (dynamic prompts, automatic validation, the three message types). Known issue, not fixed."
 }
