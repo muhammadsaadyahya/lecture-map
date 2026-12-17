@@ -9,6 +9,12 @@ Built on the Hindi/Urdu playlist [Generative AI using LangChain](https://www.you
 - **Turn it into a lesson:** 4–6 clips from across the course, ordered from basics to advanced, played back to back with title cards.
 - **Summaries** per video, per topic, or for the next 10 minutes of what you're watching. Every point links to its moment.
 
+## 🎥 Project Demo
+
+A narrated 1.5-minute walkthrough: asking a question, playing the cited moment, the topic map, lessons, summaries, moments, Roman Urdu, the video filter and the evaluation results.
+
+https://github.com/user-attachments/assets/00d1e207-801e-4bd6-8bd0-e465cf46c5b4
+
 ![Searching "retrievers": the player, a cited answer beside it, and the map of where it's taught below](docs/screenshots/answer_and_map.png)
 
 | A 4-clip lesson, played back to back | Topic summary, every point cited |
