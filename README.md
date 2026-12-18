@@ -13,7 +13,7 @@ Built on the Hindi/Urdu playlist [Generative AI using LangChain](https://www.you
 
 A narrated 1.5-minute walkthrough: asking a question, playing the cited moment, the topic map, lessons, summaries, moments, Roman Urdu, the video filter and the evaluation results.
 
-https://github.com/user-attachments/assets/00d1e207-801e-4bd6-8bd0-e465cf46c5b4
+https://github.com/user-attachments/assets/c1caeadd-8935-485d-b153-a90dc75ec43a
 
 ![Searching "retrievers": the player, a cited answer beside it, and the map of where it's taught below](docs/screenshots/answer_and_map.png)
 
