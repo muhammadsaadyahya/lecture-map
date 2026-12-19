@@ -103,6 +103,25 @@ Same judge (Qwen), which is a different model family from the lesson builder (gp
 
 ## How it works
 
+```mermaid
+flowchart TB
+    subgraph OFF["Once, from the command line"]
+        YT["YouTube captions"] --> TR["Roman Urdu +<br/>English translation"]
+        TR --> CH["Chunks of about 60 s"]
+        TR --> SUM["Video summaries<br/>saved as files"]
+    end
+    subgraph ON["Each question"]
+        UI["React app +<br/>YouTube player"] <--> API["FastAPI"]
+        API --> SE["Hybrid search<br/>meaning + keywords"]
+        SE --> LLM["Groq LLM<br/>answer or lesson"]
+        LLM --> CK["Code checks every<br/>timestamp"]
+        CK --> API
+    end
+    CH --> QD[("Qdrant")]
+    QD --> SE
+    SUM --> API
+```
+
 - **Captions:** YouTube's Hindi auto-captions (Devanagari), fetched once with yt-dlp (captions only, never video). The audience reads English and Urdu, so the app never shows Devanagari: each line is romanized to Roman Urdu (rule-based, `romanize.py`) and translated to English.
   YouTube's English auto-translation is rate-limited (HTTP 429), so English lines come from Groq in cached batches (`cli translate`).
 - **Chunks:** about 60 s windows with 10 s overlap that never cross a YouTube chapter. Each chunk is prefixed with "video title › chapter".
